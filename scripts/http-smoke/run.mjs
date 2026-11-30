@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { expectJson, assertAuthenticationDenied } from './assert-http.mjs';
 import { createClerkFixture } from './clerk-fixture.mjs';
+import { readPage } from './seo-contract.mjs';
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -477,6 +478,49 @@ try {
   const providerUrl = `http://127.0.0.1:${await listen(provider)}`;
   const customer = await startApp({ app: 'customer', mongoUri, providerUrl });
   const admin = await startApp({ app: 'admin', mongoUri, providerUrl });
+  for (const route of ['/sign-in', '/sign-up']) {
+    const page = await readPage({ origin: admin, route });
+    assert.equal(page.canonicals.length, 0, `${route} must have no canonical`);
+    assert.equal(page.openGraphUrls.length, 0, `${route} must have no og:url`);
+    for (const agent of ['robots', 'googlebot']) {
+      const policies = page.robots.filter(policy => policy.agent === agent);
+      assert.ok(
+        policies.some(policy => /\bnoindex\b/i.test(policy.content)),
+        `admin ${route} must publish ${agent} noindex`
+      );
+      for (const policy of policies) {
+        assert.doesNotMatch(policy.content, /\bindex\b/i);
+      }
+    }
+  }
+  for (const route of ['/robots.txt', '/robots.txt?check=indexing']) {
+    const response = await fetch(`${admin}${route}`, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(30000),
+    });
+    assert.equal(response.status, 200, `admin ${route} must be public`);
+    assert.match(response.headers.get('content-type') ?? '', /text\/plain/i);
+    const directives = (await response.text())
+      .split(/\r?\n/)
+      .map(line => line.trim().toLowerCase())
+      .filter(Boolean);
+    assert.deepEqual(directives.sort(), [
+      'allow: /',
+      'disallow: /api/',
+      'user-agent: *',
+    ]);
+  }
+  for (const route of [
+    '/robots.txt/private',
+    '/robots.txt-backup',
+    '/sitemap.xml',
+    '/bookings',
+  ]) {
+    await expectAuthenticationDenied({ origin: admin, route });
+  }
+  console.log(
+    'PASS admin auth-page noindex and public robots without widening protected routes'
+  );
   const publicCabins = await request({
     origin: customer,
     route: '/api/cabins',
