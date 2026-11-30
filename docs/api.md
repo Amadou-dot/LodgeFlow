@@ -671,8 +671,10 @@ Creates a new cabin.
 
 The `image` and `images` fields accept external image URLs and the root-relative
 paths in the [bundled cabin photo gallery](../packages/database/src/cabin-photos.ts).
-Both apps serve these paths. The schema also accepts bedrooms, bathrooms, floor
-area, minimum nights, and the extra guest fee. [Cabin schema](../apps/admin/lib/validations/cabin.ts)
+Each app serves these paths from its own `public/cabin-photos` directory.
+When replacing a gallery photo, put the same WebP in both apps so each Vercel
+deployment can serve it independently. The schema also accepts bedrooms,
+bathrooms, floor area, minimum nights, and the extra guest fee. [Cabin schema](../apps/admin/lib/validations/cabin.ts)
 
 **Success Response:** `201 Created`
 
