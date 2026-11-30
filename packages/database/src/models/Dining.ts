@@ -9,6 +9,7 @@ import { Schema, model, models } from 'mongoose';
 
 export interface IDining {
   _id?: string;
+  seedKey?: string;
   name: string;
   description: string;
   type: 'menu' | 'experience';
@@ -52,6 +53,7 @@ export interface IDining {
 
 const diningSchema = new Schema(
   {
+    seedKey: { type: String, immutable: true, select: false, minlength: 1 },
     reservationVersion: { type: Number, default: 0, select: false },
     name: { type: String, required: true },
     description: { type: String, required: true },
@@ -117,6 +119,10 @@ const diningSchema = new Schema(
 );
 
 // Create indexes for better query performance
+diningSchema.index(
+  { seedKey: 1 },
+  { unique: true, partialFilterExpression: { seedKey: { $type: 'string' } } }
+);
 diningSchema.index({ type: 1, mealType: 1 });
 diningSchema.index({ category: 1 });
 diningSchema.index({ isAvailable: 1 });

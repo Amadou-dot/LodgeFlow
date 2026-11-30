@@ -1403,6 +1403,14 @@ Success returns `success`, `message`, and a `results` object with numeric
 `cabins`, `experiences`, `dining`, `settings`, `bookings`, and `clerkUsers`
 counts. [Seed operation](../apps/admin/lib/seed-database.ts)
 
+Catalog fixtures keep their public ObjectIds across ordinary resets. Internal
+immutable seed keys identify cabins, dining and experiences; the first revised
+reset adopts uniquely matching legacy records by their frozen seed names.
+Ambiguous or unidentified legacy data aborts before replacement. Original
+creation times are retained and catalog versions advance. Booking IDs remain
+new on each reset. The guarantee applies while a fixture's record exists;
+previously deleted records require a trustworthy mapping to recover an old URL.
+
 ---
 
 ## Validation Schemas

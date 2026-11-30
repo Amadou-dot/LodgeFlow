@@ -96,6 +96,12 @@ pnpm clerk:list       # Get existing Clerk users
 pnpm clerk:users      # Create new Clerk test users
 ```
 
+The server demo reset preserves existing catalog ObjectIds using internal
+immutable seed keys. Keep fixture `seedKey` and `legacyName` literals stable when
+renaming or reordering entries. Identity adoption, validation and replacement
+run in one transaction; ambiguous legacy identity aborts the operation. Booking
+IDs remain ephemeral. See [public catalog identity](../../docs/guest-identity.md#public-catalog-identity).
+
 ### Utilities
 
 ```bash

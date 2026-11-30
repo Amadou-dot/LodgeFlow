@@ -5,6 +5,7 @@ import type { Document, Model, Types } from 'mongoose';
 export interface ICabin extends Document {
   _id: Types.ObjectId;
   readonly discountedPrice: number;
+  seedKey?: string;
   name: string;
   image: string;
   images: string[];
@@ -25,6 +26,7 @@ export interface ICabin extends Document {
 
 const CabinSchema: Schema = new Schema(
   {
+    seedKey: { type: String, immutable: true, select: false, minlength: 1 },
     name: {
       type: String,
       required: [true, 'Cabin name is required'],
@@ -132,6 +134,10 @@ const CabinSchema: Schema = new Schema(
 );
 
 // Indexes for better query performance
+CabinSchema.index(
+  { seedKey: 1 },
+  { unique: true, partialFilterExpression: { seedKey: { $type: 'string' } } }
+);
 CabinSchema.index({ capacity: 1 });
 CabinSchema.index({ price: 1 });
 CabinSchema.index({ status: 1 });
