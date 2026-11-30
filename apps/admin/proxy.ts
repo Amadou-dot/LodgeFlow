@@ -1,5 +1,9 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
-import { NextResponse } from 'next/server';
+import {
+  NextResponse,
+  type NextFetchEvent,
+  type NextRequest,
+} from 'next/server';
 
 import { isAuthBypassEnabled } from '@/lib/auth-helpers';
 
@@ -12,7 +16,7 @@ const isPublicRoute = createRouteMatcher([
   '/api/cron/seed',
 ]);
 
-export default clerkMiddleware(async (auth, req) => {
+const clerkProxy = clerkMiddleware(async (auth, req) => {
   // Bypass auth for local development/testing only (fails closed in prod).
   if (isAuthBypassEnabled()) {
     return;
@@ -49,6 +53,16 @@ export default clerkMiddleware(async (auth, req) => {
   // User has valid role (admin), allow access
   return;
 });
+
+export default function proxy(request: NextRequest, event: NextFetchEvent) {
+  // Clerk can redirect during its handshake before invoking the callback.
+  // Crawlers must reach this public metadata route without that redirect.
+  if (request.nextUrl.pathname === '/robots.txt') {
+    return NextResponse.next();
+  }
+
+  return clerkProxy(request, event);
+}
 
 export const config = {
   matcher: [
