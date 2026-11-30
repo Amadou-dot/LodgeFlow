@@ -1,7 +1,11 @@
 export { settingsData } from '@lodgeflow/database/settings-defaults';
 
+// seedKey is permanent identity; legacyName is the frozen pre-key adoption name.
+// Keep both literals unchanged when editing display names or reordering fixtures.
 export const cabinData = [
   {
+    seedKey: 'cabin.pine-valley-cabin',
+    legacyName: 'Pine Valley Cabin',
     name: 'Pine Valley Cabin',
     image:
       'https://images.unsplash.com/photo-1633830902223-727413dfad8f?w=400&h=300&auto=format&fit=crop',
@@ -30,6 +34,8 @@ export const cabinData = [
     extraGuestFee: 25,
   },
   {
+    seedKey: 'cabin.lakeside-haven',
+    legacyName: 'Lakeside Haven',
     name: 'Lakeside Haven',
     image:
       'https://images.unsplash.com/photo-1697689841030-000d3594c104?w=400&h=300&auto=format&fit=crop',
@@ -57,6 +63,8 @@ export const cabinData = [
     extraGuestFee: 30,
   },
   {
+    seedKey: 'cabin.mountain-view-lodge',
+    legacyName: 'Mountain View Lodge',
     name: 'Mountain View Lodge',
     image:
       'https://images.unsplash.com/photo-1661285129351-2ccc4133dbc0?w=400&h=300&auto=format&fit=crop',
@@ -85,6 +93,8 @@ export const cabinData = [
     extraGuestFee: 35,
   },
   {
+    seedKey: 'cabin.forest-edge-cabin',
+    legacyName: 'Forest Edge Cabin',
     name: 'Forest Edge Cabin',
     image:
       'https://images.unsplash.com/photo-1725138187136-790dc99ed924?w=400&h=300&auto=format&fit=crop',
@@ -108,6 +118,8 @@ export const cabinData = [
     extraGuestFee: 20,
   },
   {
+    seedKey: 'cabin.sunset-retreat',
+    legacyName: 'Sunset Retreat',
     name: 'Sunset Retreat',
     image:
       'https://images.unsplash.com/photo-1542718610-a1d656d1884c?w=400&h=300&auto=format&fit=crop',
@@ -135,6 +147,8 @@ export const cabinData = [
     extraGuestFee: 25,
   },
   {
+    seedKey: 'cabin.alpine-sanctuary',
+    legacyName: 'Alpine Sanctuary',
     name: 'Alpine Sanctuary',
     image:
       'https://images.unsplash.com/photo-1660553926576-b81fd7648618?w=400&h=300&auto=format&fit=crop',
@@ -160,6 +174,8 @@ export const cabinData = [
     extraGuestFee: 20,
   },
   {
+    seedKey: 'cabin.riverside-escape',
+    legacyName: 'Riverside Escape',
     name: 'Riverside Escape',
     image:
       'https://images.unsplash.com/photo-1580856942656-d4416b6e5c2e?w=400&h=300&auto=format&fit=crop',
@@ -186,6 +202,8 @@ export const cabinData = [
     extraGuestFee: 25,
   },
   {
+    seedKey: 'cabin.wilderness-estate',
+    legacyName: 'Wilderness Estate',
     name: 'Wilderness Estate',
     image:
       'https://images.unsplash.com/photo-1693949231048-5518d112e142?w=400&h=300&auto=format&fit=crop',
@@ -215,6 +233,8 @@ export const cabinData = [
     extraGuestFee: 40,
   },
   {
+    seedKey: 'cabin.treetop-hideaway',
+    legacyName: 'Treetop Hideaway',
     name: 'Treetop Hideaway',
     image:
       'https://images.unsplash.com/photo-1751834410723-b0dd9afe6237?w=400&h=300&auto=format&fit=crop',
@@ -240,6 +260,8 @@ export const cabinData = [
     extraGuestFee: 30,
   },
   {
+    seedKey: 'cabin.desert-rose-villa',
+    legacyName: 'Desert Rose Villa',
     name: 'Desert Rose Villa',
     image:
       'https://images.unsplash.com/photo-1561026555-13539e82532f?w=400&h=300&auto=format&fit=crop',
@@ -267,6 +289,8 @@ export const cabinData = [
     extraGuestFee: 30,
   },
   {
+    seedKey: 'cabin.glacier-view-chalet',
+    legacyName: 'Glacier View Chalet',
     name: 'Glacier View Chalet',
     image:
       'https://images.unsplash.com/photo-1654949935785-29cbc0090492?w=400&h=300&auto=format&fit=crop',
@@ -295,6 +319,8 @@ export const cabinData = [
     extraGuestFee: 35,
   },
   {
+    seedKey: 'cabin.meadow-brook-cottage',
+    legacyName: 'Meadow Brook Cottage',
     name: 'Meadow Brook Cottage',
     image:
       'https://images.unsplash.com/photo-1679480554968-b76deb287584?w=400&h=300&auto=format&fit=crop',
@@ -319,6 +345,8 @@ export const cabinData = [
     extraGuestFee: 20,
   },
   {
+    seedKey: 'cabin.canyon-edge-lodge',
+    legacyName: 'Canyon Edge Lodge',
     name: 'Canyon Edge Lodge',
     image:
       'https://images.unsplash.com/photo-1597256817041-0c75c0633658?w=400&h=300&auto=format&fit=crop',
@@ -347,6 +375,8 @@ export const cabinData = [
     extraGuestFee: 30,
   },
   {
+    seedKey: 'cabin.stoneheart-manor',
+    legacyName: 'Stoneheart Manor',
     name: 'Stoneheart Manor',
     image:
       'https://images.unsplash.com/photo-1739511534497-92b2fc4df100?w=400&h=300&auto=format&fit=crop',
@@ -377,6 +407,8 @@ export const cabinData = [
     extraGuestFee: 50,
   },
   {
+    seedKey: 'cabin.zen-garden-retreat',
+    legacyName: 'Zen Garden Retreat',
     name: 'Zen Garden Retreat',
     image:
       'https://images.unsplash.com/photo-1668315808815-538f8f72fee9?w=400&h=300&auto=format&fit=crop',
@@ -408,6 +440,8 @@ export const cabinData = [
 
 export const experienceData = [
   {
+    seedKey: 'experience.guided-nature-walks',
+    legacyName: 'Guided Nature Walks',
     name: 'Guided Nature Walks',
     price: 45,
     duration: '2-3 hours',
@@ -456,6 +490,8 @@ export const experienceData = [
     reviewCount: 142,
   },
   {
+    seedKey: 'experience.lake-kayaking-adventure',
+    legacyName: 'Lake Kayaking Adventure',
     name: 'Lake Kayaking Adventure',
     price: 85,
     duration: 'Half day',
@@ -499,6 +535,8 @@ export const experienceData = [
     reviewCount: 198,
   },
   {
+    seedKey: 'experience.mountain-hiking-expedition',
+    legacyName: 'Mountain Hiking Expedition',
     name: 'Mountain Hiking Expedition',
     price: 120,
     duration: 'Full day',
@@ -551,6 +589,8 @@ export const experienceData = [
     reviewCount: 89,
   },
   {
+    seedKey: 'experience.stargazing-sessions',
+    legacyName: 'Stargazing Sessions',
     name: 'Stargazing Sessions',
     price: 35,
     duration: '2 hours',
@@ -589,6 +629,8 @@ export const experienceData = [
     reviewCount: 156,
   },
   {
+    seedKey: 'experience.fishing-expeditions',
+    legacyName: 'Fishing Expeditions',
     name: 'Fishing Expeditions',
     price: 95,
     duration: '4-6 hours',
@@ -626,6 +668,8 @@ export const experienceData = [
     reviewCount: 73,
   },
   {
+    seedKey: 'experience.photography-workshops',
+    legacyName: 'Photography Workshops',
     name: 'Photography Workshops',
     price: 75,
     duration: 'Half day',
@@ -673,6 +717,8 @@ export const experienceData = [
     reviewCount: 124,
   },
   {
+    seedKey: 'experience.wellness-meditation',
+    legacyName: 'Wellness & Meditation',
     name: 'Wellness & Meditation',
     price: 55,
     duration: '2 hours',
@@ -719,6 +765,8 @@ export const experienceData = [
     reviewCount: 167,
   },
   {
+    seedKey: 'experience.foraging-wild-cooking',
+    legacyName: 'Foraging & Wild Cooking',
     name: 'Foraging & Wild Cooking',
     price: 110,
     duration: '4 hours',
@@ -772,6 +820,8 @@ export const experienceData = [
 export const diningData = [
   // Regular Menu Items - Breakfast
   {
+    seedKey: 'dining.lodge-breakfast-platter',
+    legacyName: 'Lodge Breakfast Platter',
     name: 'Lodge Breakfast Platter',
     description:
       'Traditional hearty breakfast with scrambled eggs, bacon, sausage, hash browns, and toast',
@@ -792,6 +842,8 @@ export const diningData = [
     tags: ['breakfast', 'traditional', 'hearty'],
   },
   {
+    seedKey: 'dining.mountain-berry-pancakes',
+    legacyName: 'Mountain Berry Pancakes',
     name: 'Mountain Berry Pancakes',
     description:
       'Fluffy pancakes topped with fresh mountain berries and maple syrup',
@@ -814,6 +866,8 @@ export const diningData = [
 
   // Regular Menu Items - Lunch
   {
+    seedKey: 'dining.grilled-mountain-trout',
+    legacyName: 'Grilled Mountain Trout',
     name: 'Grilled Mountain Trout',
     description:
       'Fresh-caught trout grilled to perfection with lemon herbs and seasonal vegetables',
@@ -834,6 +888,8 @@ export const diningData = [
     tags: ['lunch', 'fish', 'local', 'healthy'],
   },
   {
+    seedKey: 'dining.lodge-burger',
+    legacyName: 'Lodge Burger',
     name: 'Lodge Burger',
     description:
       'Premium beef burger with lodge sauce, cheese, lettuce, tomato, and hand-cut fries',
@@ -856,6 +912,8 @@ export const diningData = [
 
   // Regular Menu Items - Dinner
   {
+    seedKey: 'dining.wild-game-steak',
+    legacyName: 'Wild Game Steak',
     name: 'Wild Game Steak',
     description:
       'Locally sourced wild game steak with roasted root vegetables and red wine reduction',
@@ -878,6 +936,8 @@ export const diningData = [
 
   // Craft Beer Selection
   {
+    seedKey: 'dining.lodgeflow-ipa',
+    legacyName: 'LodgeFlow IPA',
     name: 'LodgeFlow IPA',
     description:
       'Our signature India Pale Ale with citrus notes and a hoppy finish',
@@ -904,6 +964,8 @@ export const diningData = [
     tags: ['beer', 'craft', 'IPA', 'signature'],
   },
   {
+    seedKey: 'dining.mountain-mist-lager',
+    legacyName: 'Mountain Mist Lager',
     name: 'Mountain Mist Lager',
     description: 'Light and crisp lager perfect for outdoor adventures',
     type: 'menu',
@@ -931,6 +993,8 @@ export const diningData = [
 
   // Wine Selection
   {
+    seedKey: 'dining.valley-pinot-noir',
+    legacyName: 'Valley Pinot Noir',
     name: 'Valley Pinot Noir',
     description:
       'Elegant red wine from local valley vineyards with berry and earth notes',
@@ -957,6 +1021,8 @@ export const diningData = [
     tags: ['wine', 'red', 'local', 'pinot noir'],
   },
   {
+    seedKey: 'dining.mountain-chardonnay',
+    legacyName: 'Mountain Chardonnay',
     name: 'Mountain Chardonnay',
     description:
       'Crisp white wine with apple and citrus notes, perfectly chilled',
@@ -985,6 +1051,8 @@ export const diningData = [
 
   // Artisan Spirits
   {
+    seedKey: 'dining.lodge-whiskey',
+    legacyName: 'Lodge Whiskey',
     name: 'Lodge Whiskey',
     description:
       'Locally distilled whiskey aged in oak barrels with vanilla and caramel notes',
@@ -1013,6 +1081,8 @@ export const diningData = [
 
   // Non-Alcoholic Options
   {
+    seedKey: 'dining.mountain-spring-water',
+    legacyName: 'Mountain Spring Water',
     name: 'Mountain Spring Water',
     description: 'Pure natural spring water from our mountain source',
     type: 'menu',
@@ -1036,6 +1106,8 @@ export const diningData = [
     tags: ['water', 'natural', 'spring', 'refreshing'],
   },
   {
+    seedKey: 'dining.fresh-pressed-apple-juice',
+    legacyName: 'Fresh Pressed Apple Juice',
     name: 'Fresh Pressed Apple Juice',
     description: 'Made from local orchard apples, pressed fresh daily',
     type: 'menu',
@@ -1061,6 +1133,8 @@ export const diningData = [
 
   // Dining Experiences
   {
+    seedKey: 'dining.wine-dine-mountain-experience',
+    legacyName: 'Wine & Dine Mountain Experience',
     name: 'Wine & Dine Mountain Experience',
     description:
       'Exclusive 3-course dining experience paired with local wines and mountain views',
@@ -1099,6 +1173,8 @@ export const diningData = [
     tags: ['experience', 'wine', 'fine dining', 'romantic'],
   },
   {
+    seedKey: 'dining.craft-beer-bbq-experience',
+    legacyName: 'Craft Beer & BBQ Experience',
     name: 'Craft Beer & BBQ Experience',
     description:
       'Outdoor BBQ experience featuring our craft beer selection and grilled specialties',

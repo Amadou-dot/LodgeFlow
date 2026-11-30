@@ -3,6 +3,7 @@ import { Schema, model, models } from 'mongoose';
 
 export interface IExperience {
   _id?: string;
+  seedKey?: string;
   name: string;
   price: number;
   duration: string;
@@ -33,6 +34,7 @@ export interface IExperience {
 
 const experienceSchema = new Schema(
   {
+    seedKey: { type: String, immutable: true, select: false, minlength: 1 },
     reservationVersion: { type: Number, default: 0, select: false },
     name: { type: String, required: true },
     price: { type: Number, required: true },
@@ -66,6 +68,11 @@ const experienceSchema = new Schema(
   {
     timestamps: true,
   }
+);
+
+experienceSchema.index(
+  { seedKey: 1 },
+  { unique: true, partialFilterExpression: { seedKey: { $type: 'string' } } }
 );
 
 export const Experience =
