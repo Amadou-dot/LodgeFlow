@@ -51,9 +51,37 @@ successfully without importing the seed operation, loading `.env.local`, or
 opening a database connection. There is no environment flag to bypass this pause.
 
 Live demo seeding is managed by the owner's n8n workflow. The shared
-`seedDatabase()` implementation and authenticated `/api/cron/seed` endpoint are
-unchanged. Re-enable the local entry point only after its database is separate
+`seedDatabase()` implementation and authenticated `/api/cron/seed` endpoint remain
+available. Re-enable the local entry point only after its database is separate
 from the live database and its Clerk instance matches the intended test users.
+
+### Public catalog identity
+
+Ordinary resets retain the ObjectIds of seed cabins, dining items and experiences.
+Each fixture has an explicit immutable `seedKey` and a frozen `legacyName` for
+first-run adoption. Keep both values when changing a display name or reordering
+the fixture list. Never assign a retired key to a different offering.
+
+The reset resolves identity inside its transaction, including retries. It adopts
+an unkeyed legacy record only when its name is an unambiguous match, preserves
+`createdAt`, and advances document and reservation versions. Duplicate names or
+unidentified legacy records abort the reset before deletion; resolve those with
+a reviewed mapping instead of guessing by array order. Internal keys are hidden
+from normal catalog reads and public JSON serializers.
+
+Settings and synthetic reservations retain their existing reset semantics. New
+bookings have new IDs and reference the retained cabin IDs. Staff/audit records
+are not reset. A failed replacement rolls back identity adoption and data writes.
+
+This is identity preservation during a reset, not a permanent identity registry.
+Deleting a catalog record deletes its seed-key mapping; a removed/reintroduced
+fixture cannot automatically recover that old URL. Historical URLs already lost
+before adoption need a trustworthy old-to-current mapping for an exact redirect.
+Genuinely removed pages should retain their not-found response.
+
+The reset transaction is not a global maintenance lock against ordinary booking
+requests. Existing booking/reset coordination remains a separate operational
+concern; retained IDs and version increments do not add that guarantee.
 
 ## Diagnosis and repair
 
