@@ -27,9 +27,9 @@ Previously deleted IDs cannot be reconstructed without a trustworthy mapping.
   name from database documents. Never reuse a key for an unrelated offering.
 - Resolve current identity inside each transaction callback, including retries.
   Keep session-bound queries and mutations sequential.
-- Preserve `createdAt`, advance `__v` and existing reservation versions, and let
-  explicitly refresh `updatedAt`. Construct synthetic bookings only
-  after assigning the retained cabin IDs.
+- Preserve `createdAt`, advance `__v` and existing reservation versions, and
+  explicitly refresh `updatedAt`. Construct synthetic bookings only after
+  assigning the retained cabin IDs.
 - Validate replacements before deletes. Any mapping, validation or write failure
   must leave the entire existing dataset intact.
 - Cast defaults and set timestamps on model documents, validate them, then use
