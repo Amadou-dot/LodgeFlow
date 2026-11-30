@@ -5,7 +5,7 @@ import {
 } from '@/lib/validations/cabin';
 import { cabinData } from '@/lib/data/seed-data';
 import { cabinPhotoGalleries } from '@lodgeflow/database/cabin-photos';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 describe('Cabin Validation Schemas', () => {
@@ -152,7 +152,7 @@ describe('Cabin Validation Schemas', () => {
     });
 
     it.each(Object.entries(cabinPhotoGalleries))(
-      'accepts the %s seed gallery on create and edit, with a WebP in both apps for every image',
+      'accepts the %s seed gallery on create and edit and packages identical WebPs inside the admin app',
       (name, expectedGallery) => {
         const cabin = createCabinSchema.parse(
           cabinData.find(row => row.name === name)
@@ -167,17 +167,16 @@ describe('Cabin Validation Schemas', () => {
           images: cabin.images,
         };
         expect(updateCabinSchema.parse(patch)).toEqual(patch);
+        const adminPublic = realpathSync(resolve(__dirname, '../../public'));
+        const customerPublic = resolve(__dirname, '../../../customer/public');
         for (const photo of photos) {
-          for (const app of ['admin', 'customer']) {
-            const file = resolve(
-              __dirname,
-              '../../..',
-              app,
-              'public',
-              '.' + photo
-            );
-            expect(readFileSync(file).toString('ascii', 8, 12)).toBe('WEBP');
-          }
+          const adminFile = resolve(adminPublic, '.' + photo);
+          const customerImage = readFileSync(
+            resolve(customerPublic, '.' + photo)
+          );
+          expect(realpathSync(adminFile)).toBe(adminFile);
+          expect(customerImage.toString('ascii', 8, 12)).toBe('WEBP');
+          expect(readFileSync(adminFile).equals(customerImage)).toBe(true);
         }
       }
     );
