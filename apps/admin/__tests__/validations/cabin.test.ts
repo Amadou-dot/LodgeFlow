@@ -154,9 +154,14 @@ describe('Cabin Validation Schemas', () => {
     it.each(Object.entries(cabinPhotoGalleries))(
       'accepts the %s seed gallery on create and edit and packages identical WebPs inside the admin app',
       (name, expectedGallery) => {
-        const cabin = createCabinSchema.parse(
-          cabinData.find(row => row.name === name)
-        );
+        const fixture = cabinData.find(row => row.name === name);
+        if (!fixture) throw new Error(`Missing cabin fixture for ${name}`);
+        const {
+          seedKey: _seedKey,
+          legacyName: _legacyName,
+          ...createInput
+        } = fixture;
+        const cabin = createCabinSchema.parse(createInput);
         const photos = [cabin.image, ...cabin.images];
         expect(photos).toEqual(expectedGallery.map(photo => photo.src));
         expect(photos.length).toBeGreaterThanOrEqual(8);
@@ -178,6 +183,24 @@ describe('Cabin Validation Schemas', () => {
           expect(customerImage.toString('ascii', 8, 12)).toBe('WEBP');
           expect(readFileSync(adminFile).equals(customerImage)).toBe(true);
         }
+      }
+    );
+
+    it.each(['seedKey', 'legacyName'] as const)(
+      'rejects the internal %s field on create and edit',
+      field => {
+        const internalField = { [field]: cabinData[0][field] };
+        expect(
+          createCabinSchema.safeParse({ ...validCabin, ...internalField })
+            .success
+        ).toBe(false);
+        expect(
+          updateCabinSchema.safeParse({
+            _id: '60a000000000000000000001',
+            name: validCabin.name,
+            ...internalField,
+          }).success
+        ).toBe(false);
       }
     );
 
