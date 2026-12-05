@@ -1,4 +1,5 @@
 import { cabinGalleryImages } from '@lodgeflow/database/cabin-photos';
+import { experienceGalleryImages } from '@lodgeflow/database/experience-photos';
 
 export { settingsData } from '@lodgeflow/database/settings-defaults';
 
@@ -410,12 +411,7 @@ export const experienceData = [
       'Discover the local flora and fauna with our expert naturalist guides. Learn about the ecosystem and spot wildlife in their natural habitat.',
     longDescription:
       "Join our experienced naturalist guides for an immersive journey through pristine wilderness areas. During this 2-3 hour exploration, you'll learn to identify native plants, track animal signs, and understand the delicate balance of our local ecosystem. Perfect for all ages and fitness levels, this gentle walk covers easy terrain while offering profound insights into the natural world around us.",
-    image:
-      'https://images.unsplash.com/photo-1551632811-561732d1e306?w=400&h=300&auto=format&fit=crop',
-    gallery: [
-      'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=300&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&auto=format&fit=crop',
-    ],
+    ...experienceGalleryImages('guided-nature-walks'),
     includes: [
       'Expert guide',
       'Binoculars',
@@ -460,12 +456,7 @@ export const experienceData = [
       'Paddle through crystal-clear waters surrounded by pristine wilderness. Perfect for beginners and experienced kayakers alike.',
     longDescription:
       'Experience the tranquility of our pristine mountain lake while developing your paddling skills. This half-day adventure includes safety instruction, equipment familiarization, and guided exploration of hidden coves and wildlife viewing areas. No previous experience required - our certified instructors will ensure you feel confident and safe on the water.',
-    image:
-      'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&auto=format&fit=crop',
-    gallery: [
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=300&auto=format&fit=crop',
-    ],
+    ...experienceGalleryImages('lake-kayaking-adventure'),
     includes: [
       'Kayak & equipment',
       'Safety briefing',
@@ -505,12 +496,7 @@ export const experienceData = [
       'Challenge yourself with a guided hike to our highest peak. Breathtaking views and a true wilderness experience await.',
     longDescription:
       "Embark on an unforgettable journey to the summit of our region's highest peak. This challenging full-day expedition rewards determined hikers with panoramic views and a genuine sense of accomplishment. Our experienced mountain guides will lead you safely through varied terrain while sharing knowledge about alpine ecology and mountain safety.",
-    image:
-      'https://images.unsplash.com/photo-1551632811-561732d1e306?w=400&h=300&auto=format&fit=crop',
-    gallery: [
-      'https://images.unsplash.com/photo-1464822759844-d150baec0494?w=400&h=300&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&auto=format&fit=crop',
-    ],
+    ...experienceGalleryImages('mountain-hiking-expedition'),
     includes: [
       'Professional guide',
       'Trail lunch',
@@ -559,12 +545,7 @@ export const experienceData = [
       'Experience the magic of dark skies with our astronomy expert. Learn about constellations and observe celestial wonders.',
     longDescription:
       'Escape light pollution and discover the wonders of our night sky. Our astronomy expert will guide you through constellation identification, planet observation, and deep-sky objects using professional telescopes. Learn fascinating facts about our universe while enjoying hot beverages under a blanket of stars.',
-    image:
-      'https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=400&h=300&auto=format&fit=crop',
-    gallery: [
-      'https://images.unsplash.com/photo-1502134249126-9f3755a50d78?w=400&h=300&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=400&h=300&auto=format&fit=crop',
-    ],
+    ...experienceGalleryImages('stargazing-sessions'),
     includes: ['Telescope access', 'Star charts', 'Hot chocolate', 'Blankets'],
     available: ['Clear nights', 'Year-round'],
     ctaText: 'Book Session',
@@ -599,12 +580,7 @@ export const experienceData = [
       'Try your hand at catch-and-release fishing in our pristine mountain streams and lake. Equipment and instruction provided.',
     longDescription:
       "Experience the peaceful art of fly fishing in some of the most pristine waters in the region. Whether you're a complete beginner or looking to improve your technique, our certified fishing guides will teach you everything from casting basics to reading water conditions. All equipment included, and we practice strict catch-and-release conservation.",
-    image:
-      'https://images.unsplash.com/photo-1498654896293-37aacf113fd9?w=400&h=300&auto=format&fit=crop',
-    gallery: [
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&auto=format&fit=crop',
-    ],
+    ...experienceGalleryImages('fishing-expeditions'),
     includes: ['Fishing gear', 'Permits', 'Guide', 'Catch cleaning'],
     available: ['Daily', 'Season dependent'],
     ctaText: 'Book Fishing',
@@ -638,12 +614,7 @@ export const experienceData = [
       'Capture the beauty of nature with guidance from a professional photographer. Learn techniques for landscape and wildlife photography.',
     longDescription:
       'Enhance your photography skills while exploring stunning natural landscapes. Our professional photographer will teach you composition techniques, lighting principles, and camera settings specific to nature photography. Suitable for all skill levels, from smartphone photography to advanced DSLR techniques.',
-    image:
-      'https://images.unsplash.com/photo-1452587925148-ce544e77e70d?w=400&h=300&auto=format&fit=crop',
-    gallery: [
-      'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=300&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&auto=format&fit=crop',
-    ],
+    ...experienceGalleryImages('photography-workshops'),
     includes: [
       'Professional instruction',
       'Location guidance',
@@ -687,12 +658,7 @@ export const experienceData = [
       "Find inner peace in nature's embrace. Guided meditation sessions in serene outdoor settings to rejuvenate your mind and spirit.",
     longDescription:
       'Reconnect with yourself and nature through guided meditation and mindfulness practices. Set in peaceful outdoor locations, these sessions combine breathing techniques, gentle movement, and nature connection exercises. No previous meditation experience required - just an open mind and willingness to find inner peace.',
-    image:
-      'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=400&h=300&auto=format&fit=crop',
-    gallery: [
-      'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400&h=300&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=400&h=300&auto=format&fit=crop',
-    ],
+    ...experienceGalleryImages('wellness-meditation'),
     includes: [
       'Meditation guide',
       'Yoga mats',
@@ -735,12 +701,7 @@ export const experienceData = [
       'Learn to identify edible plants and fungi, then prepare a meal using foraged ingredients with our expert chef.',
     longDescription:
       'Discover the ancient art of foraging while learning sustainable harvesting practices. Our expert guide will teach you to safely identify edible plants, mushrooms, and herbs. Then join our chef to transform your foraged finds into a delicious meal, learning traditional cooking techniques and food preparation methods.',
-    image:
-      'https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?w=400&h=300&auto=format&fit=crop',
-    gallery: [
-      'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=400&h=300&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&auto=format&fit=crop',
-    ],
+    ...experienceGalleryImages('foraging-wild-cooking'),
     includes: [
       'Foraging guide',
       'Cooking instruction',

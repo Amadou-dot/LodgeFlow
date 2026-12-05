@@ -6,6 +6,7 @@ import { Chip } from '@heroui/chip';
 import { Divider } from '@heroui/divider';
 import { Link } from '@heroui/link';
 import { Spinner } from '@heroui/spinner';
+import { findExperiencePhoto } from '@lodgeflow/database/experience-photos';
 import Image from 'next/image';
 import type { Experience } from '@/types';
 import {
@@ -78,67 +79,67 @@ export default function ExperienceDetailClient({
   return (
     <div className='max-w-7xl mx-auto px-4 py-8 space-y-8'>
       {/* Header Section */}
-      <div className='relative'>
-        <div className='relative h-96 rounded-2xl overflow-hidden'>
+      <div className='relative overflow-hidden rounded-2xl bg-content1'>
+        <div className='relative aspect-[4/3] sm:aspect-[2/1]'>
           <Image
-            alt={experience.name}
+            alt={findExperiencePhoto(experience.image)?.alt ?? experience.name}
             className='object-cover'
             fill
+            sizes='(min-width: 1280px) 1200px, 100vw'
             src={experience.image}
           />
-          <div className='absolute inset-0 bg-black/40' />
+          <div className='absolute inset-0 hidden bg-gradient-to-t from-black/85 via-transparent to-transparent sm:block' />
+        </div>
 
-          {/* Header Content Overlay */}
-          <div className='absolute bottom-0 left-0 right-0 p-8 text-white'>
-            <div className='flex items-center gap-3 mb-4'>
-              <Chip
-                className='text-white'
-                color={getDifficultyColor(experience.difficulty)}
-                variant='solid'
-              >
-                {experience.difficulty}
+        <div className='p-4 sm:absolute sm:inset-x-0 sm:bottom-0 sm:p-8 sm:text-white'>
+          <div className='mb-4 flex flex-wrap items-center gap-3'>
+            <Chip
+              className='text-white'
+              color={getDifficultyColor(experience.difficulty)}
+              variant='solid'
+            >
+              {experience.difficulty}
+            </Chip>
+            <Chip color='primary' variant='solid'>
+              {experience.category}
+            </Chip>
+            {experience.isPopular && (
+              <Chip color='warning' startContent={<Star />} variant='solid'>
+                Popular
               </Chip>
-              <Chip color='primary' variant='solid'>
-                {experience.category}
-              </Chip>
-              {experience.isPopular && (
-                <Chip color='warning' startContent={<Star />} variant='solid'>
-                  Popular
-                </Chip>
-              )}
+            )}
+          </div>
+
+          <h1 className='text-4xl font-bold mb-2'>{experience.name}</h1>
+
+          <div className='flex flex-wrap items-center gap-x-6 gap-y-2 text-sm'>
+            <div className='flex items-center gap-2'>
+              <Clock className='w-4 h-4' />
+              <span>{experience.duration}</span>
             </div>
 
-            <h1 className='text-4xl font-bold mb-2'>{experience.name}</h1>
-
-            <div className='flex items-center gap-6 text-sm'>
+            {experience.maxParticipants && (
               <div className='flex items-center gap-2'>
-                <Clock className='w-4 h-4' />
-                <span>{experience.duration}</span>
+                <Users className='w-4 h-4' />
+                <span>Max {experience.maxParticipants} participants</span>
               </div>
+            )}
 
-              {experience.maxParticipants && (
-                <div className='flex items-center gap-2'>
-                  <Users className='w-4 h-4' />
-                  <span>Max {experience.maxParticipants} participants</span>
-                </div>
-              )}
+            {experience.location && (
+              <div className='flex items-center gap-2'>
+                <MapPin className='w-4 h-4' />
+                <span>{experience.location}</span>
+              </div>
+            )}
 
-              {experience.location && (
-                <div className='flex items-center gap-2'>
-                  <MapPin className='w-4 h-4' />
-                  <span>{experience.location}</span>
-                </div>
-              )}
-
-              {experience.rating && (
-                <div className='flex items-center gap-2'>
-                  <Star className='w-4 h-4 fill-current' />
-                  <span>
-                    {experience.rating}/5 ({experience.reviewCount} reviews)
-                  </span>
-                </div>
-              )}
-            </div>
+            {experience.rating && (
+              <div className='flex items-center gap-2'>
+                <Star className='w-4 h-4 fill-current' />
+                <span>
+                  {experience.rating}/5 ({experience.reviewCount} reviews)
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -249,10 +250,14 @@ export default function ExperienceDetailClient({
                       className='relative h-32 rounded-lg overflow-hidden'
                     >
                       <Image
-                        alt={`${experience.name} gallery ${index + 1}`}
                         className='object-cover'
                         fill
+                        sizes='(min-width: 1024px) 260px, (min-width: 768px) 33vw, 50vw'
                         src={image}
+                        alt={
+                          findExperiencePhoto(image)?.alt ??
+                          `${experience.name} gallery ${index + 1}`
+                        }
                       />
                     </div>
                   ))}

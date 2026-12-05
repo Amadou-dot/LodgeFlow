@@ -1,6 +1,7 @@
 'use client';
 import { useExperiences } from '@/hooks/useExperiences';
 import { Spinner } from '@heroui/spinner';
+import { findExperiencePhoto } from '@lodgeflow/database/experience-photos';
 import { Mail, Phone } from 'lucide-react';
 import type { Experience } from '@/types';
 
@@ -112,6 +113,7 @@ export default function ExperiencesPageClient({
               columns={3}
               items={experiences.map(exp => ({
                 ...exp,
+                imageAlt: findExperiencePhoto(exp.image)?.alt,
                 ctaHref: `/experiences/${exp._id}`,
               }))}
             />
