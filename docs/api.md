@@ -1100,6 +1100,12 @@ Standard CRUD operations by ID.
 `GET /api/experiences/stats` returns the number of experiences, popular
 experiences, average price, and total configured capacity.
 
+Seeded experiences store a cover path in `image` and supporting paths in
+`gallery`. Each app serves its own copy of the WebPs under
+`public/experience-photos`. Guest pages and staff previews look up descriptions
+by photo path so a reordered gallery keeps its captions. Existing records use
+their stored image URLs. [Bundled experience photos](../packages/database/src/experience-photos.ts)
+
 ### List Experiences
 
 ```

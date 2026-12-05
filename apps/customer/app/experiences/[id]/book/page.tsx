@@ -5,6 +5,7 @@ import { Button } from '@heroui/button';
 import { Card, CardBody } from '@heroui/card';
 import { Chip } from '@heroui/chip';
 import { Spinner } from '@heroui/spinner';
+import { findExperiencePhoto } from '@lodgeflow/database/experience-photos';
 import { ArrowLeft, Clock, MapPin, Users } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -71,10 +72,13 @@ export default function ExperienceBookPage({ params }: { params: Params }) {
         <div className='space-y-6'>
           <div className='relative h-64 rounded-xl overflow-hidden'>
             <Image
-              alt={experience.name}
               className='object-cover'
               fill
+              sizes='(min-width: 1280px) 584px, (min-width: 1024px) 50vw, 100vw'
               src={experience.image}
+              alt={
+                findExperiencePhoto(experience.image)?.alt ?? experience.name
+              }
             />
           </div>
 

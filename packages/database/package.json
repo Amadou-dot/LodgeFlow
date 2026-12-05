@@ -29,6 +29,7 @@
     "./cabin-photos": "./src/cabin-photos.ts",
     "./dining-json": "./src/dining-json.ts",
     "./experience-json": "./src/experience-json.ts",
+    "./experience-photos": "./src/experience-photos.ts",
     "./booking-json": "./src/booking-json.ts",
     "./settings-json": "./src/settings-json.ts",
     "./settings-json-schema": "./src/settings-json-schema.ts",

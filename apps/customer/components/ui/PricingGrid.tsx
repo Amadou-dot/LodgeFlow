@@ -20,6 +20,7 @@ interface PricingItem {
   ctaHref?: string;
   isPopular?: boolean | null;
   image?: string;
+  imageAlt?: string;
 }
 
 interface PricingGridProps {
@@ -40,11 +41,17 @@ export function PricingGrid({
     3: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3',
     4: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
   };
+  const imageSizes = `(min-width: 1280px) ${Math.ceil(1280 / columns)}px, (min-width: 1024px) ${Math.ceil(100 / columns)}vw, (min-width: 768px) 50vw, 100vw`;
 
   return (
     <div className={`grid ${gridCols[columns]} gap-6 ${className}`}>
       {items.map((item, index) => (
-        <PricingCard key={index} item={item} showCTA={showCTA} />
+        <PricingCard
+          key={index}
+          imageSizes={imageSizes}
+          item={item}
+          showCTA={showCTA}
+        />
       ))}
     </div>
   );
@@ -53,9 +60,11 @@ export function PricingGrid({
 function PricingCard({
   item,
   showCTA,
+  imageSizes,
 }: {
   item: PricingItem;
   showCTA: boolean;
+  imageSizes: string;
 }) {
   const hasDiscount = item.originalPrice && item.originalPrice > item.price;
 
@@ -68,9 +77,10 @@ function PricingCard({
       {item.image && (
         <div className='relative w-full h-48 mb-4'>
           <Image
-            alt={item.name}
+            alt={item.imageAlt ?? item.name}
             className='rounded-t-lg'
             fill
+            sizes={imageSizes}
             src={item.image}
             style={{ objectFit: 'cover' }}
           />
