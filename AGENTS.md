@@ -91,6 +91,21 @@ plan and existing-issue triage; issues #136 and #139 are outside that effort.
 - Both Next configs transpile `@lodgeflow/database` and `@lodgeflow/email` and trace from the workspace
   root. Preserve this configuration when moving shared code.
 
+## UI design guidance
+
+Before creating or changing UI, read the guide for the app being edited:
+
+- [Admin design system](apps/admin/DESIGN_SYSTEM.md): use Dashboard, Cabins,
+  Bookings, Experiences, Dining, Guests, and Settings as the visual reference set.
+- [Customer design system](apps/customer/DESIGN_SYSTEM.md): use the guest
+  discovery, reservation, and account journeys as the visual reference set.
+
+Apply the guide's responsive, date-control, link, and loading-state rules to new
+or changed UI. Reservations, Calendar, Audit history, and Staff are admin
+adoption targets, not alternative design baselines. Keep the guides in sync
+when an intentional design decision changes; preserve the domain and
+authorization rules below.
+
 ## Code style and type safety
 
 These are refactoring requirements; they are not claims that the legacy code
