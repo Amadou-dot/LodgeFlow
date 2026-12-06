@@ -50,7 +50,7 @@ assume an app-wide custom token layer exists.
 | Boundaries and table headers | `border-divider` / `border-default-200`; `bg-default-100`                     |
 | Supporting text              | `text-default-600`; `text-default-500` for quieter metadata                   |
 | Primary action or selection  | HeroUI `color='primary'` and `text-primary`                                   |
-| Status and feedback          | HeroUI `success`, `warning`, `danger`, `default`; always include a text label |
+| Status and feedback          | HeroUI `primary`, `success`, `warning`, `danger`, `default` with a text label |
 
 [OverviewInfoCard](components/OverviewInfoCard.tsx) has established blue, green,
 purple and orange summary variants with light/dark classes. Reuse that component
@@ -106,11 +106,17 @@ the original component.
 | ----------------------------- | ------------------------------------------------------------------------------------------- |
 | Search, sort and result count | [StandardFilters](components/StandardFilters.tsx)                                           |
 | Compact booking summary       | [BookingCard](components/BookingsTable/BookingCard.tsx)                                     |
-| Status presentation           | [bookingUtils](utils/bookingUtils.ts), HeroUI `Chip` with `variant='flat'`, `size='sm'`     |
+| Cabin booking status          | [bookingUtils](utils/bookingUtils.ts), HeroUI `Chip` with `variant='flat'`, `size='sm'`     |
 | Secondary actions             | [BookingActionsMenu](components/BookingsTable/BookingActionsMenu.tsx), HeroUI `Dropdown`    |
 | Grouped fields                | [SettingsBookingSection](components/SettingsForm/SettingsBookingSection.tsx)                |
 | Save/discard feedback         | [SettingsActionsSection](components/SettingsForm/SettingsActionsSection.tsx)                |
 | Bounded dialog                | [DiningModal](components/DiningModal.tsx), HeroUI `Modal` with an internally scrolling body |
+
+The Reservations inbox also calls `getStatusColor` for dining and experience
+rows. Their `pending` and `completed` statuses use the `default` color, as do
+dining's `seated` and `no-show`. Keep each status label visible when reusing the
+chip style. See the [Reservations inbox](<app/(dashboard)/reservations/page.tsx>)
+and the [shared statuses](../../packages/database/src/config.ts).
 
 Use a solid primary button for the main action, bordered/default buttons for
 secondary actions, and light/icon buttons for compact menus. Destructive actions
@@ -139,7 +145,10 @@ action, and do not nest interactive controls inside another link or button.
 uses HeroUI `DateRangePicker` from `@heroui/date-picker`, calendar values from
 `@internationalized/date`, visible labels, descriptions and validation. Its
 date-only form strings are parsed with `parseDate` and written with `.toString()`.
-The booking form uses `today(getLocalTimeZone())` for its booking-specific minimum.
+New bookings use `today(getLocalTimeZone())` as the minimum check-in. When staff
+edit an existing booking and its pricing inputs are unchanged, a check-in earlier
+than today remains the picker's minimum. This lets staff edit other details on a
+historical stay. See the [booking form hook](hooks/useBookingForm.ts).
 
 **Consistency rules for new or redesigned controls:**
 

@@ -24,7 +24,7 @@ then check the known drift below before copying its implementation.
 | Brand and navigation     | [Root layout](app/layout.tsx), [navbar](components/navbar.tsx), [homepage](app/page.tsx)                                                                                    | Public site shell, guest navigation, editorial hierarchy             |
 | Discovery and comparison | [Cabin catalog](components/CabinsListClient.tsx), [CabinCard](components/CabinCard.tsx)                                                                                     | Search/filter results, image-led cards, nightly price and capacity   |
 | Cabin evaluation         | [CabinDetailClient](components/CabinDetailClient.tsx), [CabinGallery](components/CabinGallery.tsx), [CabinMobileTabs](components/CabinMobileTabs.tsx)                       | Gallery, details, amenities, and access to booking                   |
-| Dining and experiences   | [DiningPageClient](components/DiningPageClient.tsx), [ExperiencesPageClient](components/ExperiencesPageClient.tsx), [PricingGrid](components/ui/PricingGrid.tsx)            | Category-specific content and pricing units                          |
+| Dining and experiences   | [DiningPageClient](components/DiningPageClient.tsx), [ExperiencesPageClient](components/ExperiencesPageClient.tsx), [PricingGrid](components/ui/PricingGrid.tsx)            | Category-specific content and catalog card layout                    |
 | Reservation entry        | [BookingForm](components/BookingForm.tsx), [DiningReservationForm](components/DiningReservationForm.tsx), [ExperienceBookingForm](components/ExperienceBookingForm.tsx)     | Existing fields, date controls, summaries, and submit behavior       |
 | Return visits            | [My Bookings](app/bookings/page.tsx), [cabin confirmation](app/cabins/confirmation/[id]/page.tsx), [dining confirmation](app/dining/confirmation/[id]/page.tsx)             | Guest-owned history, statuses, amounts, and next actions             |
 | Loading and recovery     | [CabinSimilar](components/CabinSimilar.tsx), [availability preview](components/CabinAvailabilityPreview.tsx), [CreateAttemptRecovery](components/CreateAttemptRecovery.tsx) | Existing skeleton primitives and explicit uncertain-request recovery |
@@ -61,9 +61,10 @@ that a reservation is confirmed or a payment has settled.
   [SectionHeader](components/ui/SectionHeader.tsx), and the title primitives for
   their intended hierarchy. A reservation form needs a concise heading, not a
   second landing-page hero. Keep one meaningful page `h1` and ordered subheadings.
-- Existing title primitives range from `text-3xl` through `lg:text-6xl`; the hero
-  uses `text-4xl md:text-5xl lg:text-6xl`. Reserve these for page introductions.
-  Use the established `text-lg`/`text-xl` section and form headings below them.
+- Title primitives range from `text-3xl` through `lg:text-6xl`. The hero uses
+  `text-4xl md:text-5xl lg:text-6xl`. Homepage editorial sections use
+  `SectionHeader`'s default `md` title preset (`text-[2.3rem] lg:text-5xl`).
+  The dining and experience reservation forms use compact `text-xl` headings.
 - Use `text-default-600` for secondary body copy and the existing muted roles for
   metadata. Keep dates, prices, selected values, and error explanations readable;
   do not reduce important information to faint captions to make a card fit.
@@ -124,8 +125,12 @@ limits, and the next step cannot depend on hover or an unexplained icon.
   variants for secondary actions according to the surrounding component.
 - Label the real next step: explore, view details, submit a request, reserve, or
   continue payment. Do not relabel a pending cabin request as a confirmed booking.
-- Retain type-specific units such as per night or per person. Do not derive a
-  billing unit from an experience's descriptive duration without domain evidence.
+- Show cabin rates per night and dining and experience prices per person. The
+  experience catalog grid currently places the duration after a slash beside the
+  price. Show duration separately when adapting that layout. The booking form
+  labels the price per person, and the server multiplies it by the participant
+  count. See the [experience form](components/ExperienceBookingForm.tsx) and
+  [reservation pricing](../../packages/database/src/reservation-capacity.ts).
 - Keep breadcrumbs/back links available on detail and confirmation screens.
   Do not make a gallery click, whole-card click, or hover affordance the only
   route to essential content. Distinct actions remain distinct controls.
@@ -143,9 +148,13 @@ or change date serialization as a visual cleanup.
 - [Cabin availability](lib/validations/cabin-availability-json.ts) uses UTC days
   with an exclusive end: `start <= day < end`. [Stay-date formatting](lib/booking-date.ts)
   also uses UTC. Preserve checkout boundaries and back-to-back stays.
-- Dining and experience forms currently convert calendar values using the local
-  timezone. They are not interchangeable with cabin stay dates. A consistent
-  timezone policy requires a separately reviewed behavior change.
+- Dining availability requests send the selected `YYYY-MM-DD` and, once chosen,
+  the seating time. Dining and experience forms submit local midnight as an ISO
+  timestamp. The server counts capacity by the UTC day of that timestamp. A guest
+  in Tokyo selecting `2027-01-12` looks up January 12 for dining and submits
+  `2027-01-11T15:00:00.000Z`, which counts against January 11. See the
+  [dining form](components/DiningReservationForm.tsx), [experience form](components/ExperienceBookingForm.tsx),
+  and [capacity checks](../../packages/database/src/reservation-capacity.ts).
 - Availability feedback applies to the actual selected date/range, party size,
   and dining seating. Unknown or failed availability must not appear as verified
   availability. Client feedback does not reserve capacity; the server decides.
@@ -193,12 +202,15 @@ in [money-display](lib/money-display.ts) for their documented callers and the
 shared money contracts in the root guide. Do not pass cents to a major-unit
 formatter or change currency/rounding behavior during a UI pass.
 
-[PaymentButton](components/PaymentButton.tsx),
-[PaymentStatus](components/PaymentStatus.tsx), and
-[ReservationCheckout](components/ReservationCheckout.tsx) own distinct existing
-flow pieces. Preserve their guards and current actor/resource checks. A checkout
-redirect or a success URL alone is not verified settlement; confirm paid states
-from the reservation/payment response before strengthening success language.
+The cabin cards in [My Bookings](app/bookings/page.tsx) render their own payment
+badges. A card shows **Paid** when `isPaid` is true, **Deposit Paid** when only
+`depositPaid` is true, and omits the badge otherwise.
+
+[PaymentButton](components/PaymentButton.tsx) starts cabin checkout.
+[ReservationCheckout](components/ReservationCheckout.tsx) opens payment from
+dining and experience confirmation pages. Keep checkout attempts tied to the
+initiating session and reservation. Use the reservation or payment response to
+verify settlement before showing a paid state after a checkout redirect.
 
 Public browsing and authenticated booking are different states. Explain a sign-in
 requirement at the relevant action, preserve Clerk's existing flows, and do not
@@ -234,7 +246,7 @@ remain visible after an account switch. UI checks never replace server access ch
 | Custom gallery lightbox and hover-revealed controls                                        | Review focus, touch visibility, and reduced motion before treating it as a reusable modal pattern.          |
 | `BookingForm` blocks repeat creates but lacks an explicit submit loading indicator         | Preserve the guard; add visible progress only in the approved form UI slice.                                |
 | [Payment success page](app/payments/success/page.tsx) asserts success from the return page | Do not copy this as settlement verification. Track any correction as an explicit behavior/copy change.      |
-| Cabin UTC dates and local dining/experience dates differ                                   | Keep current contracts; document and test any intentional timezone change separately.                       |
+| Dining looks up the selected day. Capacity uses the submitted instant's UTC day.           | Preserve lookup and submission values during picker changes. Review timezone policy separately.             |
 
 ## Review checklist and maintenance
 
