@@ -174,7 +174,7 @@ describe('calendar navigation', () => {
       fireEvent.click(trigger);
       const calendar = within(await screen.findByRole('dialog'));
       const [move] = calendar
-        .getAllByRole('button', { name: direction, exact: true })
+        .getAllByRole('button', { name: direction })
         .filter(button => button.tabIndex === 0);
       expect(move).toBeEnabled();
       fireEvent.click(move);
@@ -200,9 +200,10 @@ describe('calendar navigation', () => {
     fireEvent.click(
       calendar.getByRole('button', { name: 'switch to year and month view' })
     );
-    expect(
-      calendar.getByRole('button', { name: '1799', exact: true })
-    ).toHaveAttribute('tabindex', '0');
+    expect(calendar.getByRole('button', { name: '1799' })).toHaveAttribute(
+      'tabindex',
+      '0'
+    );
   });
 
   test('selects a day in the last four-digit year', async () => {
