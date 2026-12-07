@@ -10,13 +10,13 @@ pnpm test:http
 The command first verifies that the HTTP assertions reject injected errors,
 redirects, HTML, malformed JSON and timeouts. It then starts a disposable MongoDB
 replica set, local provider fixtures, and both actual Next.js applications. The
-`http-smoke` CI job also enables the staff booking keyboard check.
+`http-smoke` CI job also enables the staff booking and reservation keyboard checks.
 Local execution needs permission to open listeners and may need the MongoDB
 Memory Server binary download. No application credentials are required.
 
-## Staff booking keyboard regression
+## Staff booking and reservation keyboard regressions
 
-To include the desktop Chromium check in the HTTP run, use
+To include the Chromium checks in the HTTP run, use
 
 ```sh
 pnpm exec playwright install --only-shell chromium
@@ -24,10 +24,13 @@ pnpm test:http --booking-keyboard
 ```
 
 CI passes `--with-deps` to the install command on Ubuntu. The browser opens
-the staff Bookings page with records from the disposable database. The admin
+Bookings and Reservations with records from the disposable database. The admin
 server verifies a locally signed staff identity. The browser uses the staff
-test UI and a stub for the hosted Clerk script. The check exercises the real
-table, actions menu and booking detail dialogs with keyboard and pointer input.
+test UI and a stub for the hosted Clerk script. It exercises the booking table,
+actions menu and detail dialogs, and opens the reservation and guest links from
+the desktop grid using the keyboard. At a 320px viewport, a controlled list
+response exercises focus during a page change and the active page highlight
+when pagination wraps.
 [Browser regression](../../scripts/http-smoke/booking-keyboard.mjs)
 
 ## Production cabin catalog regression

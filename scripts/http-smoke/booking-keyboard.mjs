@@ -66,6 +66,99 @@ async function checkPaymentDialog(page) {
   await expect(opener).toBeFocused();
 }
 
+export async function verifyReservationKeyboard({ page, origin }) {
+  const url = `${origin}/reservations?from=1970-01-01`;
+  const firstRead = page.waitForResponse(
+    response => new URL(response.url()).pathname === '/api/reservations'
+  );
+  await page.goto(url);
+  const { data } = await (await firstRead).json();
+  assert(data.rows.length >= 2, 'The inbox needs two reservation rows');
+  const second = data.rows[1];
+  const destinations = [
+    second.type === 'cabin'
+      ? `/bookings/${second._id}`
+      : `/reservations/${second.type}/${second._id}`,
+    `/guests/${encodeURIComponent(second.customer)}`,
+  ];
+  const grid = page.getByRole('grid', { name: 'Reservations' });
+  const rows = grid.locator('tbody').getByRole('row');
+  const pager = page.getByRole('navigation', { name: /pagination/i });
+  for (const [index, href] of destinations.entries()) {
+    await navigateTo(page, rows.first());
+    await page.keyboard.press('ArrowDown');
+    await expect(rows.nth(1)).toBeFocused();
+    if (index === 0) {
+      await page.keyboard.press('Tab');
+      await expect(pager.locator(':focus')).toBeVisible();
+      await page.keyboard.press('Shift+Tab');
+      await expect(rows.nth(1)).toBeFocused();
+    }
+    const link = rows.nth(1).getByRole('link').nth(index);
+    await expect(link).toHaveAttribute('href', href);
+    await navigateTo(page, link, 'ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new URL(href, origin).href);
+    if (index === 0) await page.goto(url);
+  }
+
+  // A large result set makes the phone pager wrap. Hold page two long
+  // enough to observe keyboard focus on both sides of the request.
+  const release = Promise.withResolvers();
+  await page.route('**/api/reservations?*', async route => {
+    const number = Number(
+      new URL(route.request().url()).searchParams.get('page')
+    );
+    if (number === 2) await release.promise;
+    await route.fulfill({
+      json: { success: true, data: { ...data, page: number, total: 500 } },
+    });
+  });
+  try {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto(url);
+    const results = page.getByRole('region', { name: 'Reservation results' });
+    const next = pager.getByRole('button', { name: /next page/ });
+    await next.focus();
+    await page.keyboard.press('Enter');
+    await expect(results).toHaveAttribute('aria-busy', 'true');
+    await expect(next).toBeFocused();
+    release.resolve();
+    await expect(results).toHaveAttribute('aria-busy', 'false');
+    await expect(next).toBeFocused();
+    const last = pager.getByRole('button', { name: /pagination item 20\b/ });
+    await last.press('Enter');
+    await expect(last).toHaveAttribute('aria-current', 'true');
+    const marker = pager.locator('[data-slot="cursor"]:visible');
+    if (await marker.count()) {
+      await expect
+        .poll(async () => {
+          const selected = await last.boundingBox();
+          const highlight = await marker.boundingBox();
+          return Math.abs(
+            selected.y +
+              selected.height / 2 -
+              highlight.y -
+              highlight.height / 2
+          );
+        })
+        .toBeLessThanOrEqual(1);
+    } else {
+      const first = pager.getByRole('button', {
+        name: 'pagination item 1',
+        exact: true,
+      });
+      const inactiveColor = await first.evaluate(
+        el => getComputedStyle(el).backgroundColor
+      );
+      await expect(last).not.toHaveCSS('background-color', inactiveColor);
+    }
+  } finally {
+    release.resolve();
+    await page.unroute('**/api/reservations?*');
+  }
+}
+
 export async function verifyBookingKeyboard({ origin, headers }) {
   const browser = await chromium.launch();
   try {
@@ -135,9 +228,10 @@ export async function verifyBookingKeyboard({ origin, headers }) {
     await actions.click();
     await details.click();
     await expect(page).toHaveURL(`${origin}/bookings/${first._id}`);
+    await verifyReservationKeyboard({ page, origin });
     assert.deepEqual(pageErrors, []);
     console.log(
-      `PASS Chromium ${browser.version()} desktop booking row, actions menu, Print Preview and nested payment method focus`
+      `PASS Chromium ${browser.version()} booking actions and dialogs, reservation grid and phone pagination`
     );
   } finally {
     await browser.close();

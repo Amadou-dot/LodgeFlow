@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import type { OperationsSelect } from '@/components/OperationsPage';
 import type { StaffMemberJson } from '@/types/staff-audit';
@@ -254,7 +255,7 @@ test('inbox retry keeps page/limit filters and clears a failed load', async () =
   expect(url).toContain('page=1&limit=25&from=');
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(
-    await screen.findByRole('table', { name: 'Reservations' })
+    await screen.findByRole('grid', { name: 'Reservations' })
   ).toHaveTextContent('Supper');
   expect(String(fetchMock.mock.calls[1][0])).toBe(url);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -276,7 +277,7 @@ test.each([
 
     for (const record of [
       await screen.findByRole('article'),
-      screen.getByRole('table', { name: 'Reservations' }),
+      screen.getByRole('grid', { name: 'Reservations' }),
     ]) {
       expect(record).toHaveTextContent(displayed);
       expect(record).toHaveTextContent('Not fully paid');
@@ -302,7 +303,7 @@ test('inbox keeps other rows visible when a stored amount cannot be formatted', 
   render(<ReservationsPage />);
 
   const table = within(
-    await screen.findByRole('table', { name: 'Reservations' })
+    await screen.findByRole('grid', { name: 'Reservations' })
   );
   const supper = table.getByRole('link', { name: 'Supper' }).closest('tr');
   expect(supper).toHaveTextContent('Amount unavailable');
@@ -338,7 +339,7 @@ test('changing inbox filters aborts and ignores a late response for the previous
     );
   render(<ReservationsPage />);
   fireEvent.click(screen.getByRole('button', { name: 'Experiences' }));
-  const table = await screen.findByRole('table', { name: 'Reservations' });
+  const table = await screen.findByRole('grid', { name: 'Reservations' });
   expect(table).toHaveTextContent('Current listing');
   expect(String(fetchMock.mock.calls[1][0])).toContain('type=experience');
   expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
@@ -415,7 +416,7 @@ test('each card and table row has independent guest and reservation destinations
   fetchMock.mockResolvedValue(ok({ ...inbox, rows, total: rows.length }));
   render(<ReservationsPage />);
   const table = within(
-    await screen.findByRole('table', { name: 'Reservations' })
+    await screen.findByRole('grid', { name: 'Reservations' })
   );
   const tableRows = table.getAllByRole('row').slice(1);
   const cards = screen.getAllByRole('article');
@@ -469,6 +470,37 @@ test('each card and table row has independent guest and reservation destinations
       for (const field of fields) expect(record).toHaveTextContent(field);
     }
   });
+});
+
+test('desktop staff can move between rows and their independent links with arrow keys', async () => {
+  const user = userEvent.setup();
+  const breakfast = {
+    ...inbox.rows[0],
+    _id: '507f1f77bcf86cd799439020',
+    resourceName: 'Breakfast',
+    customerName: 'Morgan',
+  };
+  fetchMock.mockResolvedValue(
+    ok({ ...inbox, rows: [...inbox.rows, breakfast], total: 2 })
+  );
+  render(<ReservationsPage />);
+
+  const grid = await screen.findByRole('grid', { name: 'Reservations' });
+  const [, supperRow, breakfastRow] = within(grid).getAllByRole('row');
+  act(() => supperRow.focus());
+  await user.keyboard('{ArrowDown}');
+  expect(breakfastRow).toHaveFocus();
+  await user.keyboard('{ArrowRight}{ArrowRight}');
+  expect(
+    within(breakfastRow).getByRole('link', { name: 'Breakfast' })
+  ).toHaveFocus();
+  await user.keyboard('{ArrowRight}');
+  expect(
+    within(breakfastRow).getByRole('link', { name: 'Morgan' })
+  ).toHaveFocus();
+  await user.tab();
+  const pagination = screen.getByRole('navigation', { name: /pagination/i });
+  expect(pagination.contains(document.activeElement)).toBe(true);
 });
 
 test('clearing independent historical bounds and changing type reset pagination and preserve the other filters', async () => {
@@ -527,7 +559,7 @@ test('refresh retains current records and filtering hides them until the new que
   const region = screen.getByRole('region', { name: 'Reservation results' });
   expect(region).toHaveAttribute('aria-busy', 'true');
   expect(screen.getByRole('status')).toHaveTextContent('Loading reservations');
-  await screen.findByRole('table', { name: 'Reservations' });
+  await screen.findByRole('grid', { name: 'Reservations' });
   fireEvent.click(screen.getByRole('button', { name: 'Refresh reservations' }));
   expect(region).toHaveAttribute('aria-busy', 'true');
   expect(region).toHaveTextContent('Supper');
@@ -556,13 +588,13 @@ test('retrying a rejected refresh keeps prior reservations hidden until a succes
         })
     );
   render(<ReservationsPage />);
-  await screen.findByRole('table', { name: 'Reservations' });
+  await screen.findByRole('grid', { name: 'Reservations' });
   fireEvent.click(screen.getByRole('button', { name: 'Refresh reservations' }));
   await screen.findByRole('alert');
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(screen.queryByText('Supper')).not.toBeInTheDocument();
   await act(async () => finish(ok(inbox)));
-  expect(screen.getByRole('table', { name: 'Reservations' })).toHaveTextContent(
+  expect(screen.getByRole('grid', { name: 'Reservations' })).toHaveTextContent(
     'Supper'
   );
 });
@@ -579,7 +611,7 @@ test('a historical day chosen in the calendar is sent as a UTC date-only bound',
     mockSearch = 'from=2020-03-08&to=2020-03-10';
     fetchMock.mockResolvedValue(ok(inbox));
     render(<ReservationsPage />);
-    await screen.findByRole('table', { name: 'Reservations' });
+    await screen.findByRole('grid', { name: 'Reservations' });
     fireEvent.click(screen.getByRole('button', { name: /Open From calendar/ }));
     const calendar = await screen.findByRole('dialog');
     fireEvent.click(
@@ -604,7 +636,7 @@ test('equal date bounds stay editable and clearing recovers the valid open-ended
   );
   expect(fetchMock).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Clear Before date' }));
-  await screen.findByRole('table', { name: 'Reservations' });
+  await screen.findByRole('grid', { name: 'Reservations' });
   expect(fetchMock.mock.calls[0][0]).toBe(
     '/api/reservations?page=1&limit=25&from=2020-03-08'
   );

@@ -2,7 +2,7 @@ import { Button } from '@heroui/button';
 import { parseDate } from '@internationalized/date';
 import { OperationsDateFilter } from './OperationsDateFilter';
 import { House, Layers, Mountain, Utensils, X } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import { OperationsSelect } from '@/components/OperationsPage';
 import { LIFECYCLES, RESERVATION_TYPES } from '@/lib/reservation-options';
 
@@ -21,13 +21,15 @@ export const emptyReservationFilters = {
 };
 type Filters = typeof emptyReservationFilters;
 
-// Calendar links use date-only bounds. An older timestamp link keeps its exact
-// query boundary until edited, while the picker displays its UTC calendar day.
+// For a timestamp with an explicit zone, the picker can show its UTC day.
+// Unzoned and out-of-range link values stay with the server's date reader.
 function calendarDay(value: string) {
   if (!value) return null;
   try {
     return parseDate(
-      value.includes('T') ? new Date(value).toISOString().slice(0, 10) : value
+      /(?:z|[+-]\d{2}:?\d{2})$/i.test(value)
+        ? new Date(value).toISOString().split('T')[0]
+        : value
     );
   } catch {
     return null;
@@ -37,11 +39,13 @@ function calendarDay(value: string) {
 type DateError = { field: 'from' | 'to'; message: string };
 
 export function reservationDateError({ from, to }: Filters): DateError | null {
-  if (from && !calendarDay(from))
-    return { field: 'from', message: 'Choose a valid From date or clear it.' };
-  if (to && !calendarDay(to))
-    return { field: 'to', message: 'Choose a valid Before date or clear it.' };
-  if (from && to && Date.parse(from) >= Date.parse(to))
+  if (
+    from &&
+    to &&
+    from >= to &&
+    calendarDay(from)?.toString() === from &&
+    calendarDay(to)?.toString() === to
+  )
     return {
       field: 'to',
       message:
@@ -53,16 +57,23 @@ export function reservationDateError({ from, to }: Filters): DateError | null {
 export function ReservationFilters({
   filters,
   onChange,
-  hasFilters,
+  onClear,
+  dateResetKey,
   invalidDate,
 }: {
   filters: Filters;
   onChange: (changes: Partial<Filters>) => void;
-  hasFilters: boolean;
+  onClear: () => void;
+  dateResetKey: number;
   invalidDate: DateError | null;
 }) {
   const descriptionId = useId();
   const errorId = useId();
+  // HeroUI resets in-progress keyboard entry when its value identity changes.
+  const days = {
+    from: useMemo(() => calendarDay(filters.from), [filters.from]),
+    to: useMemo(() => calendarDay(filters.to), [filters.to]),
+  };
   const types = [
     { value: '', label: 'All types', icon: Layers },
     ...RESERVATION_TYPES.map(value => ({ value, ...listingTypes[value] })),
@@ -108,10 +119,18 @@ export function ReservationFilters({
           />
           {(['from', 'to'] as const).map(key => (
             <OperationsDateFilter
-              key={key}
+              key={key + dateResetKey}
               label={key === 'from' ? 'From' : 'Before'}
-              value={calendarDay(filters[key])}
-              onChange={day => onChange({ [key]: day?.toString() ?? '' })}
+              value={days[key]}
+              linkedBound={
+                filters[key] !== days[key]?.toString()
+                  ? filters[key]
+                  : undefined
+              }
+              onChange={day => {
+                const value = day?.toString() ?? '';
+                if (value !== filters[key]) onChange({ [key]: value });
+              }}
               isInvalid={invalidDate?.field === key}
               descriptionId={
                 invalidDate?.field === key ? errorId : descriptionId
@@ -129,9 +148,8 @@ export function ReservationFilters({
         <Button
           variant='light'
           size='sm'
-          isDisabled={!hasFilters}
           className='min-h-11 text-default-600 @min-[44rem]:col-start-4 @min-[44rem]:row-start-1'
-          onPress={() => onChange(emptyReservationFilters)}
+          onPress={onClear}
         >
           Clear filters
         </Button>
