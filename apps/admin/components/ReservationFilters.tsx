@@ -26,11 +26,12 @@ type Filters = typeof emptyReservationFilters;
 function calendarDay(value: string) {
   if (!value) return null;
   try {
-    return parseDate(
-      /(?:z|[+-]\d{2}:?\d{2})$/i.test(value)
-        ? new Date(value).toISOString().split('T')[0]
-        : value
-    );
+    const day = /(?:z|[+-]\d{2}:?\d{2})$/i.test(value)
+      ? new Date(value).toISOString().split('T')[0]
+      : value;
+    const parsed = parseDate(day);
+    // CalendarDate constrains year zero to 0001. Keep such bounds as link text.
+    return parsed.toString() === day ? parsed : null;
   } catch {
     return null;
   }

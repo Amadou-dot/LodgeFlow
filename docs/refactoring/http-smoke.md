@@ -28,7 +28,8 @@ Bookings and Reservations with records from the disposable database. The admin
 server verifies a locally signed staff identity. The browser uses the staff
 test UI and a stub for the hosted Clerk script. It exercises the booking table,
 actions menu and detail dialogs, and opens the reservation and guest links from
-the desktop grid using the keyboard. At a 320px viewport, a controlled list
+the desktop grid using the keyboard. With reduced motion enabled, the browser
+checks the date field's transition after hydration. At a 320px viewport, a controlled list
 response exercises focus during a page change and the active page highlight
 when pagination wraps.
 [Browser regression](../../scripts/http-smoke/booking-keyboard.mjs)

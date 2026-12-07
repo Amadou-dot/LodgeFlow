@@ -1,9 +1,19 @@
 import { Button } from '@heroui/button';
 import { DatePicker } from '@heroui/date-picker';
-import { today, type CalendarDate } from '@internationalized/date';
+import { CalendarDate, today } from '@internationalized/date';
+import { useIsSSR } from '@react-aria/ssr';
 import { useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+
+const firstCalendarDay = new CalendarDate(1, 1, 1);
+// HeroUI enumerates its year list by adding one year. CalendarDate stops at 9999.
+const lastScrollableYear = 9998;
+
+function firstYearInList(year: number) {
+  if (year >= 1900 && year <= 2099) return 1900;
+  return Math.max(1, Math.min(year - 100, lastScrollableYear - 199));
+}
 
 export function OperationsDateFilter({
   label,
@@ -23,7 +33,20 @@ export function OperationsDateFilter({
   const labelId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [resetKey, setResetKey] = useState(0);
+  const [focusedYear, setFocusedYear] = useState<number | null>(null);
+  const [yearListStart, setYearListStart] = useState<number | null>(null);
+  const mountedCalendars = useRef(new WeakSet<HTMLDivElement>());
+  const placeholder = today('UTC');
+  const year = focusedYear ?? value?.year ?? placeholder.year;
+  const calendarRef = useCallback((node: HTMLDivElement | null) => {
+    // HeroUI reattaches the ref on renders. Reset only for a new popup.
+    if (!node || mountedCalendars.current.has(node)) return;
+    mountedCalendars.current.add(node);
+    setFocusedYear(null);
+    setYearListStart(null);
+  }, []);
   const reduceMotion = useReducedMotion();
+  const isSSR = useIsSSR();
   useLayoutEffect(() => {
     if (resetKey) trigger.current?.focus();
   }, [resetKey]);
@@ -47,10 +70,24 @@ export function OperationsDateFilter({
           variant='bordered'
           value={value}
           onChange={onChange}
-          placeholderValue={today('UTC')}
-          disableAnimation={reduceMotion ?? false}
+          placeholderValue={placeholder}
+          disableAnimation={!isSSR && reduceMotion === true}
           isInvalid={isInvalid}
-          showMonthAndYearPickers
+          showMonthAndYearPickers={year <= lastScrollableYear}
+          calendarProps={{
+            ref: calendarRef,
+            onFocusChange: day => setFocusedYear(day.year),
+            // The day grid can browse the whole supported range. Only the
+            // expanded year list needs a bounded set of choices.
+            onHeaderExpandedChange: expanded =>
+              setYearListStart(expanded ? firstYearInList(year) : null),
+            minValue: yearListStart
+              ? new CalendarDate(yearListStart, 1, 1)
+              : firstCalendarDay,
+            maxValue: yearListStart
+              ? new CalendarDate(yearListStart + 199, 12, 31)
+              : null,
+          }}
           className='col-span-2 col-start-1 row-start-2'
           selectorButtonProps={{
             ref: trigger,

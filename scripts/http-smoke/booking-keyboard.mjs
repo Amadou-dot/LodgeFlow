@@ -68,12 +68,17 @@ async function checkPaymentDialog(page) {
 
 export async function verifyReservationKeyboard({ page, origin }) {
   const url = `${origin}/reservations?from=1970-01-01`;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const firstRead = page.waitForResponse(
     response => new URL(response.url()).pathname === '/api/reservations'
   );
   await page.goto(url);
   const { data } = await (await firstRead).json();
   assert(data.rows.length >= 2, 'The inbox needs two reservation rows');
+  const fromField = page.locator('[data-slot="input-field"]').filter({
+    has: page.getByRole('spinbutton', { name: 'month, From' }),
+  });
+  await expect(fromField).toHaveCSS('transition-property', 'none');
   const second = data.rows[1];
   const destinations = [
     second.type === 'cabin'

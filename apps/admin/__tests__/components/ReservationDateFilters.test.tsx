@@ -121,6 +121,101 @@ test('shows a server-rejected legacy range and lets staff clear just its end', a
   await screen.findByRole('heading', { name: 'No matching reservations' });
 });
 
+test('preserves a year-zero link without displaying the first year AD as its date', async () => {
+  mockSearch = 'from=0000-01-15';
+  render(<ReservationsPage />);
+  await screen.findByRole('heading', { name: 'No matching reservations' });
+  expect(lastQuery().get('from')).toBe('0000-01-15');
+  expect(screen.getByText('0000-01-15')).toBeVisible();
+  expect(
+    screen.getByRole('spinbutton', { name: 'year, From' })
+  ).toHaveTextContent('yyyy');
+});
+
+describe('calendar navigation', () => {
+  const originalObserver = window.ResizeObserver;
+  beforeAll(() => {
+    window.ResizeObserver = class {
+      observe = jest.fn();
+      unobserve = jest.fn();
+      disconnect = jest.fn();
+    };
+  });
+  afterAll(() => {
+    window.ResizeObserver = originalObserver;
+  });
+
+  test.each([
+    {
+      label: 'From',
+      key: 'from',
+      start: '1900-01-15',
+      direction: 'Previous',
+      day: 'December 16, 1899',
+      selected: '1899-12-16',
+    },
+    {
+      label: 'Before',
+      key: 'to',
+      start: '2099-12-15',
+      direction: 'Next',
+      day: 'January 16, 2100',
+      selected: '2100-01-16',
+    },
+  ])(
+    'the $label calendar can cross the built-in year limit and reopen the selected day',
+    async ({ label, key, start, direction, day, selected }) => {
+      mockSearch = new URLSearchParams({ from: '', [key]: start }).toString();
+      render(<ReservationsPage />);
+      await screen.findByRole('heading', { name: 'No matching reservations' });
+      const trigger = screen.getByRole('button', {
+        name: new RegExp('Open ' + label + ' calendar'),
+      });
+      fireEvent.click(trigger);
+      const calendar = within(await screen.findByRole('dialog'));
+      const [move] = calendar
+        .getAllByRole('button', { name: direction, exact: true })
+        .filter(button => button.tabIndex === 0);
+      expect(move).toBeEnabled();
+      fireEvent.click(move);
+      fireEvent.click(
+        await calendar.findByRole('button', { name: new RegExp(day) })
+      );
+      expect(lastQuery().get(key)).toBe(selected);
+      fireEvent.click(trigger);
+      const reopened = within(await screen.findByRole('dialog'));
+      expect(
+        reopened.getByRole('button', { name: new RegExp(day) })
+      ).toBeVisible();
+    }
+  );
+
+  test('opens the year selector around the month staff are browsing', async () => {
+    mockSearch = 'from=1800-01-15';
+    render(<ReservationsPage />);
+    await screen.findByRole('heading', { name: 'No matching reservations' });
+    fireEvent.click(screen.getByRole('button', { name: /Open From calendar/ }));
+    const calendar = within(await screen.findByRole('dialog'));
+    fireEvent.click(calendar.getByRole('button', { name: 'Previous' }));
+    fireEvent.click(
+      calendar.getByRole('button', { name: 'switch to year and month view' })
+    );
+    expect(
+      calendar.getByRole('button', { name: '1799', exact: true })
+    ).toHaveAttribute('tabindex', '0');
+  });
+
+  test('selects a day in the last four-digit year', async () => {
+    mockSearch = 'from=9999-06-15';
+    render(<ReservationsPage />);
+    await screen.findByRole('heading', { name: 'No matching reservations' });
+    fireEvent.click(screen.getByRole('button', { name: /Open From calendar/ }));
+    const calendar = within(await screen.findByRole('dialog'));
+    fireEvent.click(calendar.getByRole('button', { name: /June 16, 9999/ }));
+    expect(lastQuery().get('from')).toBe('9999-06-16');
+  });
+});
+
 test.each(['Filter reservations', 'Reservation results'])(
   'Clear filters in %s clears incomplete and applied dates together',
   async regionName => {
