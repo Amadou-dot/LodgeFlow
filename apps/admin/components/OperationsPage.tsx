@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import { Card, CardBody } from '@heroui/card';
 import { Pagination } from '@heroui/pagination';
 import { Select, SelectItem } from '@heroui/select';
@@ -125,12 +125,19 @@ export function OperationsPagination({
   loading: boolean;
   onChange: (page: number) => void;
 }) {
+  // HeroUI disables pointer events on the pager, but its items still accept
+  // keyboard and assistive clicks. Keep the focused control in the tab order.
+  const blockActivation = (event: SyntheticEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
   return (
     <div className='flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-between'>
       <span className='text-sm text-default-500'>
         Page {page} of {Math.max(1, Math.ceil(total / 25))}
       </span>
       <Pagination
+        disableCursorAnimation
         classNames={{
           base: 'max-w-full',
           wrapper: 'flex-wrap justify-center',
@@ -142,6 +149,12 @@ export function OperationsPagination({
         page={page}
         total={Math.max(1, Math.ceil(total / 25))}
         isDisabled={loading}
+        aria-disabled={loading || undefined}
+        onClickCapture={loading ? blockActivation : undefined}
+        onKeyDownCapture={event => {
+          if (loading && (event.key === 'Enter' || event.key === ' '))
+            blockActivation(event);
+        }}
         onChange={onChange}
       />
     </div>

@@ -2,6 +2,14 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Card, CardBody } from '@heroui/card';
 import { Chip } from '@heroui/chip';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+} from '@heroui/table';
 import { Users } from 'lucide-react';
 import { MoneyError } from '@lodgeflow/database/money';
 import { formatBookingStayDate } from '@/lib/booking-stay-date';
@@ -250,52 +258,60 @@ export function ReservationRecords({
     ? rows.map(row => recordFields({ row, currency }))
     : Array.from({ length: 4 }, (_, index) => skeletonFields(index));
   return (
-    <div aria-hidden={rows ? undefined : true}>
+    <div
+      aria-hidden={rows ? undefined : true}
+      ref={element => {
+        // React 18 does not forward the native boolean inert property.
+        element?.toggleAttribute('inert', !rows);
+      }}
+    >
       <div className='grid grid-cols-1 gap-4 @min-[35rem]:grid-cols-2 @min-[48rem]:hidden'>
         {records.map(record => (
           <ReservationCard key={record.key} record={record} />
         ))}
       </div>
       <div className='hidden overflow-hidden rounded-2xl border border-default-200 bg-content1 @min-[48rem]:block'>
-        <table
+        <Table
           aria-label='Reservations'
-          className='w-full table-fixed border-collapse text-left text-sm'
+          layout='fixed'
+          removeWrapper
+          classNames={{
+            table: 'w-full border-collapse text-left text-sm',
+            thead: 'bg-default-100 after:hidden',
+            th: 'h-auto px-3 py-3 text-xs font-medium text-default-600',
+            tr: 'data-[focus-visible=true]:-outline-offset-2',
+            td: 'px-3 py-4 data-[focus-visible=true]:-outline-offset-2',
+          }}
         >
-          <thead className='bg-default-100 text-xs text-default-600'>
-            <tr>
-              {columns.map(([name, width]) => (
-                <th
-                  key={name}
-                  scope='col'
-                  className={`px-3 py-3 font-medium ${width}`}
-                >
-                  {name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {records.map(record => (
-              <tr
+          <TableHeader>
+            {columns.map(([name, width]) => (
+              <TableColumn key={name} className={width}>
+                {name}
+              </TableColumn>
+            ))}
+          </TableHeader>
+          <TableBody items={records}>
+            {record => (
+              <TableRow
                 key={record.key}
-                className='border-t border-default-200 hover:bg-default-50 [&>td]:px-3 [&>td]:py-4'
+                className='border-t border-default-200 hover:bg-default-50'
               >
-                <td>{record.dates}</td>
-                <td>{record.listing}</td>
-                <td>{record.guest}</td>
-                <td>{record.party}</td>
-                <td>{record.status}</td>
-                <td className='text-right'>
+                <TableCell>{record.dates}</TableCell>
+                <TableCell>{record.listing}</TableCell>
+                <TableCell>{record.guest}</TableCell>
+                <TableCell>{record.party}</TableCell>
+                <TableCell>{record.status}</TableCell>
+                <TableCell className='text-right'>
                   <p className={caption}>Total</p>
                   <div className='mb-1 font-semibold tabular-nums [overflow-wrap:anywhere]'>
                     {record.total}
                   </div>
                   {record.payment}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

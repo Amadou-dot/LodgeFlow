@@ -27,8 +27,8 @@ dashboard's 24px gutter on Reservations, Calendar, Audit history and Staff.
 ## Interaction checks
 
 - Opened cabin, dining and experience details and a separate guest profile with
-  Tab and Enter. Both links showed a focus outline. Tapping the listing and guest
-  links on a phone opened their respective routes.
+  the keyboard. Both links showed a focus outline. Tapping the listing and
+  guest links on a phone opened their respective routes.
 - Opened a March 2020 calendar at 320px. Its 256px-wide popup fit on screen.
   Selecting March 9 sent `from=2020-03-09`. An equal Before date showed a field
   error. Clearing each bound removed just its query parameter. Clearing Before
@@ -48,3 +48,21 @@ dashboard's 24px gutter on Reservations, Calendar, Audit history and Staff.
 The UI checks used Chromium touch emulation. The HTTP and database tests cover
 the route contract separately. [Component tests](../../apps/admin/__tests__/components/OperationsLoadState.test.tsx) ·
 [Reservation query tests](../../apps/admin/__tests__/integration/api/reservations-operations.test.ts)
+
+## December 7 regression checks
+
+The follow-up used headless Chromium with the same local staff and reservation
+fixtures. The desktop grid and phone pager also run in the isolated HTTP gate.
+[Chromium regression](../../scripts/http-smoke/booking-keyboard.mjs)
+
+- With 25 rows, Tab entered and exited the desktop grid in one step. The arrow
+  keys moved between rows and links. Enter opened the selected reservation or
+  guest. At 320px, the active page highlight stayed on page 20 in a wrapped pager.
+- Next retained keyboard focus during and after a delayed page change. When
+  page two returned a malformed row, Back to first page recovered the dining
+  results with the same date filter. [Pagination tests](../../apps/admin/__tests__/components/ReservationPagination.test.tsx)
+- When a read completed halfway through entering February 15, the inbox sent
+  `from=2020-02-15`. Clearing an unfinished date removed its displayed month.
+  Lowercase ISO timestamps, timestamps containing a space and signed years
+  reached the API unchanged. The server handled an unzoned range in its own
+  timezone. [Date filter tests](../../apps/admin/__tests__/components/ReservationDateFilters.test.tsx)

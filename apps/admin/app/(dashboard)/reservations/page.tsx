@@ -29,7 +29,11 @@ export default function ReservationsPage() {
     from: search.get('from') ?? new Date().toISOString().slice(0, 10),
     to: search.get('to') ?? '',
   }));
-  const [page, setPage] = useState(1);
+  const [{ page, previousTotal }, setPagination] = useState<{
+    page: number;
+    previousTotal?: number;
+  }>({ page: 1 });
+  const [dateResetKey, setDateResetKey] = useState(0);
   const { data: settings } = useSettings();
   const hasFilters = Object.values(filters).some(Boolean);
   const invalidDate = reservationDateError(filters);
@@ -54,11 +58,29 @@ export default function ReservationsPage() {
   const data = state.data;
   const loading = state.kind === 'loading';
   const initialLoad = loading && !data;
-  const refresh = () => void reload().catch(() => {});
+  // Only a page change within the current filters carries its known total.
+  const pagerTotal = data?.total ?? previousTotal;
+  const refresh = () => {
+    setPagination({ page });
+    void reload().catch(() => {});
+  };
   const changeFilters = (changes: Partial<typeof filters>) => {
     setFilters(current => ({ ...current, ...changes }));
-    setPage(1);
+    setPagination({ page: 1 });
   };
+  const clearFilters = () => {
+    setDateResetKey(current => current + 1);
+    if (hasFilters) changeFilters(emptyReservationFilters);
+  };
+  const backToFirstPage = page > 1 && (
+    <Button
+      color='primary'
+      variant='flat'
+      onPress={() => setPagination({ page: 1 })}
+    >
+      Back to first page
+    </Button>
+  );
 
   return (
     <OperationsPage
@@ -99,9 +121,10 @@ export default function ReservationsPage() {
       <div className='@container flex flex-col gap-6'>
         <ReservationFilters
           filters={filters}
-          hasFilters={hasFilters}
+          dateResetKey={dateResetKey}
           invalidDate={invalidDate}
           onChange={changeFilters}
+          onClear={clearFilters}
         />
         {!dateError && (
           <>
@@ -122,9 +145,12 @@ export default function ReservationsPage() {
               {state.kind === 'error' ? (
                 <>
                   <OperationsError message={state.message} />
-                  <Button variant='bordered' onPress={refresh}>
-                    Retry
-                  </Button>
+                  <div className='flex flex-wrap gap-2'>
+                    <Button variant='bordered' onPress={refresh}>
+                      Retry
+                    </Button>
+                    {backToFirstPage}
+                  </div>
                 </>
               ) : (
                 <>
@@ -176,13 +202,7 @@ export default function ReservationsPage() {
                             : 'No reservations yet'}
                       </h3>
                       {page > 1 ? (
-                        <Button
-                          color='primary'
-                          variant='flat'
-                          onPress={() => setPage(1)}
-                        >
-                          Back to first page
-                        </Button>
+                        backToFirstPage
                       ) : hasFilters ? (
                         <>
                           <p className='text-sm text-default-600'>
@@ -192,9 +212,7 @@ export default function ReservationsPage() {
                           <Button
                             color='primary'
                             variant='flat'
-                            onPress={() =>
-                              changeFilters(emptyReservationFilters)
-                            }
+                            onPress={clearFilters}
                           >
                             Clear filters
                           </Button>
@@ -212,14 +230,17 @@ export default function ReservationsPage() {
                       currency={settings?.currency}
                     />
                   )}
-                  {data && data.rows.length > 0 && (
-                    <OperationsPagination
-                      page={page}
-                      total={data.total}
-                      loading={loading}
-                      onChange={setPage}
-                    />
-                  )}
+                  {pagerTotal !== undefined &&
+                    (!data || data.rows.length > 0) && (
+                      <OperationsPagination
+                        page={page}
+                        total={pagerTotal}
+                        loading={loading}
+                        onChange={page =>
+                          setPagination({ page, previousTotal: pagerTotal })
+                        }
+                      />
+                    )}
                 </>
               )}
             </section>

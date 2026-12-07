@@ -3,24 +3,30 @@ import { DatePicker } from '@heroui/date-picker';
 import { today, type CalendarDate } from '@internationalized/date';
 import { useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 export function OperationsDateFilter({
   label,
   value,
+  linkedBound,
   onChange,
   isInvalid,
   descriptionId,
 }: {
   label: string;
   value: CalendarDate | null;
+  linkedBound?: string;
   onChange: (value: CalendarDate | null) => void;
   isInvalid: boolean;
   descriptionId: string;
 }) {
   const labelId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
+  const [resetKey, setResetKey] = useState(0);
   const reduceMotion = useReducedMotion();
+  useLayoutEffect(() => {
+    if (resetKey) trigger.current?.focus();
+  }, [resetKey]);
   return (
     <div className='@container/date min-w-0'>
       <div className='grid grid-cols-[minmax(0,1fr)_auto] items-center'>
@@ -31,8 +37,13 @@ export function OperationsDateFilter({
           {label}
         </span>
         <DatePicker<CalendarDate>
+          key={resetKey}
           aria-labelledby={labelId}
-          aria-describedby={descriptionId}
+          aria-describedby={
+            linkedBound
+              ? descriptionId + ' ' + labelId + '-bound'
+              : descriptionId
+          }
           variant='bordered'
           value={value}
           onChange={onChange}
@@ -57,15 +68,23 @@ export function OperationsDateFilter({
           size='sm'
           variant='light'
           aria-label={`Clear ${label} date`}
-          isDisabled={!value && !isInvalid}
-          className='z-10 col-start-2 row-start-1 size-11 text-default-500 disabled:invisible @min-[13rem]/date:row-start-2'
+          className='z-10 col-start-2 row-start-1 size-11 text-default-500 @min-[13rem]/date:row-start-2'
           onPress={() => {
             onChange(null);
-            trigger.current?.focus();
+            // A partly entered field has no committed value to reset.
+            setResetKey(key => key + 1);
           }}
         >
           <X size={15} aria-hidden />
         </Button>
+        {linkedBound && (
+          <p
+            id={labelId + '-bound'}
+            className='col-span-2 break-all text-xs text-default-600'
+          >
+            Value from link <span>{linkedBound}</span>
+          </p>
+        )}
       </div>
     </div>
   );
