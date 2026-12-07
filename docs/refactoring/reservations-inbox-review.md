@@ -66,3 +66,10 @@ fixtures. The desktop grid and phone pager also run in the isolated HTTP gate.
   Lowercase ISO timestamps, timestamps containing a space and signed years
   reached the API unchanged. The server handled an unzoned range in its own
   timezone. [Date filter tests](../../apps/admin/__tests__/components/ReservationDateFilters.test.tsx)
+- From crossed into 1899 and Before crossed into 2100. The year list opened on
+  the browsed year and the day grid selected a date in 9999. A year-zero link
+  kept its exact value visible and in the request. With reduced motion enabled,
+  the date fields hydrated without a warning and had transitions disabled.
+- Refresh retained keyboard focus through a delayed read. Additional Enter and
+  Space presses issued no reads while it was pending, and Enter worked again
+  when it finished. [Refresh and pagination tests](../../apps/admin/__tests__/components/ReservationPagination.test.tsx)

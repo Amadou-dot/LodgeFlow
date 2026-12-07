@@ -90,10 +90,12 @@ export default function ReservationsPage() {
         <div className='flex gap-1.5'>
           <Button
             variant='bordered'
-            className='h-11 min-w-11 border-1 px-0 lg:px-4'
+            className='h-11 min-w-11 border-1 px-0 aria-disabled:cursor-default aria-disabled:opacity-disabled lg:px-4'
             aria-label='Refresh reservations'
-            onPress={refresh}
-            isDisabled={loading || Boolean(dateError)}
+            aria-disabled={loading || undefined}
+            onPress={loading ? undefined : refresh}
+            disableRipple={loading}
+            isDisabled={Boolean(dateError)}
             startContent={
               <RefreshCw
                 aria-hidden

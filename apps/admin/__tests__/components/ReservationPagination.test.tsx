@@ -43,6 +43,49 @@ beforeEach(() => {
   fetchMock.mockReset();
 });
 
+test.each([
+  ['a populated inbox', () => pageResponse({ page: 1, total: 1 })],
+  ['an empty inbox', () => pageResponse({ page: 1, total: 0 })],
+  [
+    'a rejected read',
+    () => Response.json({ error: 'Access denied' }, { status: 403 }),
+  ],
+] as const)(
+  'Refresh keeps focus and ignores repeated presses while reloading after %s',
+  async (_state, initialResponse) => {
+    const initial = Promise.withResolvers<Response>();
+    const pending = Promise.withResolvers<Response>();
+    fetchMock
+      .mockReturnValueOnce(initial.promise)
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce(pageResponse({ page: 1, total: 1 }));
+    const user = userEvent.setup();
+    render(<ReservationsPage />);
+    const refresh = screen.getByRole('button', {
+      name: 'Refresh reservations',
+    });
+    fireEvent.click(refresh);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => initial.resolve(initialResponse()));
+    act(() => refresh.focus());
+    await user.keyboard('{Enter}');
+    expect(refresh).toHaveFocus();
+    await user.tab();
+    await user.tab({ shift: true });
+    expect(refresh).toHaveFocus();
+    expect(refresh).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Enter} ');
+    await user.click(refresh);
+    fireEvent.click(refresh);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await act(async () => pending.resolve(pageResponse({ page: 1, total: 1 })));
+    expect(refresh).toHaveFocus();
+    expect(refresh).not.toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Enter}');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  }
+);
+
 test('Next keeps keyboard focus during and after paging, and advances only once per completed read', async () => {
   const second = Promise.withResolvers<Response>();
   fetchMock
