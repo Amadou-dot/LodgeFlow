@@ -18,14 +18,18 @@ export function OperationsPage({
   children: ReactNode;
 }) {
   return (
-    <section className='container mx-auto px-4 py-8'>
-      <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8'>
-        <div>
-          <h1 className='text-3xl font-bold'>{title}</h1>
-          <p className='text-default-600 mt-1'>{description}</p>
+    <section className='container mx-auto min-w-0 pb-8'>
+      <header className='mb-6 flex flex-wrap items-start justify-between gap-x-3 gap-y-3 sm:items-center'>
+        <div className='min-w-0 flex-[1_1_10rem]'>
+          <h1 className='text-2xl font-bold tracking-tight sm:text-3xl'>
+            {title}
+          </h1>
+          <p className='mt-1 text-sm leading-relaxed text-default-600'>
+            {description}
+          </p>
         </div>
         {action}
-      </div>
+      </header>
       <div className='space-y-6'>{children}</div>
     </section>
   );
@@ -38,6 +42,7 @@ export function OperationsSelect({
   options,
   isDisabled,
   className,
+  labelPlacement,
 }: {
   label: string;
   value: string;
@@ -45,6 +50,7 @@ export function OperationsSelect({
   options: { value: string; label: string }[];
   isDisabled?: boolean;
   className?: string;
+  labelPlacement?: 'outside';
 }) {
   return (
     <Select
@@ -53,6 +59,14 @@ export function OperationsSelect({
       size='sm'
       variant='bordered'
       className={className}
+      labelPlacement={labelPlacement}
+      classNames={
+        labelPlacement && {
+          trigger: 'min-h-11 rounded-xl border-1 bg-content1 shadow-none',
+          label: 'text-sm font-medium',
+          value: 'text-sm',
+        }
+      }
       selectedKeys={[value || '__all__']}
       isDisabled={isDisabled}
       disallowEmptySelection
@@ -66,6 +80,15 @@ export function OperationsSelect({
         <SelectItem key={option.value || '__all__'}>{option.label}</SelectItem>
       ))}
     </Select>
+  );
+}
+
+export function OperationsSkeleton({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`block max-w-full rounded bg-default-200 motion-safe:animate-pulse ${className}`}
+    />
   );
 }
 
@@ -103,11 +126,18 @@ export function OperationsPagination({
   onChange: (page: number) => void;
 }) {
   return (
-    <div className='flex flex-wrap items-center justify-between gap-4'>
+    <div className='flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-between'>
       <span className='text-sm text-default-500'>
         Page {page} of {Math.max(1, Math.ceil(total / 25))}
       </span>
       <Pagination
+        classNames={{
+          base: 'max-w-full',
+          wrapper: 'flex-wrap justify-center',
+          item: 'min-h-11 min-w-11 sm:min-h-9 sm:min-w-9',
+          prev: 'min-h-11 min-w-11 sm:min-h-9 sm:min-w-9',
+          next: 'min-h-11 min-w-11 sm:min-h-9 sm:min-w-9',
+        }}
         showControls
         page={page}
         total={Math.max(1, Math.ceil(total / 25))}

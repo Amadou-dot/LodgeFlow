@@ -1,244 +1,231 @@
 'use client';
-import {
-  OperationsPage,
-  OperationsSelect,
-  OperationsLoading,
-  OperationsError,
-  OperationsPagination,
-} from '@/components/OperationsPage';
+
 import { Button } from '@heroui/button';
-import { Card, CardBody } from '@heroui/card';
-import { Input } from '@heroui/input';
-import { Chip } from '@heroui/chip';
-import {
-  Table,
-  TableHeader,
-  TableColumn,
-  TableBody,
-  TableRow,
-  TableCell,
-} from '@heroui/table';
-import { MoneyError } from '@lodgeflow/database/money';
-import { formatSettingsCurrency } from '@/utils/utilityFunctions';
-import { getStatusColor } from '@/utils/bookingUtils';
+import { CalendarDays, Inbox, ListFilter, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
+import {
+  OperationsError,
+  OperationsPage,
+  OperationsPagination,
+} from '@/components/OperationsPage';
+import {
+  emptyReservationFilters,
+  ReservationFilters,
+  reservationDateError,
+} from '@/components/ReservationFilters';
+import { ReservationRecords } from '@/components/ReservationRecords';
 import { useResourceLoad } from '@/hooks/useResourceLoad';
 import { useSettings } from '@/hooks/useSettings';
-import {
-  LIFECYCLES,
-  RESERVATION_TYPES,
-  reservationHref,
-  utcDate,
-} from '@/lib/reservation-options';
 import { readReservationInboxResponse } from '@/lib/validations/reservation-calendar-json';
-function formatReservationAmount(
-  amount: number,
-  currency: string | null | undefined
-): string {
-  try {
-    return formatSettingsCurrency(amount, currency);
-  } catch (error) {
-    if (error instanceof MoneyError) return 'Amount unavailable';
-    throw error;
-  }
-}
 
 export default function ReservationsPage() {
   const search = useSearchParams();
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState(() => ({
+    ...emptyReservationFilters,
     type: search.get('type') ?? '',
-    lifecycle: '',
     resourceId: search.get('resourceId') ?? '',
     from: search.get('from') ?? new Date().toISOString().slice(0, 10),
     to: search.get('to') ?? '',
-  });
+  }));
   const [page, setPage] = useState(1);
   const { data: settings } = useSettings();
+  const hasFilters = Object.values(filters).some(Boolean);
+  const invalidDate = reservationDateError(filters);
+  const dateError = invalidDate?.message;
   const params = new URLSearchParams({ page: String(page), limit: '25' });
   for (const [key, value] of Object.entries(filters))
     if (value) params.set(key, value);
   const endpoint = '/api/reservations?' + params;
   const request = useCallback(
     async (signal: AbortSignal) => {
+      if (dateError) throw new Error(dateError);
       const response = await fetch(endpoint, { signal, cache: 'no-store' });
       return readReservationInboxResponse(response);
     },
-    [endpoint]
+    [dateError, endpoint]
   );
-  const { state, reload } = useResourceLoad({ resourceKey: endpoint, request });
-  const data = state.data ?? { rows: [], total: 0 };
-  const error = state.kind === 'error' ? state.message : '';
+  const { state, reload } = useResourceLoad({
+    resourceKey: endpoint,
+    request,
+    retainDataOnError: false,
+  });
+  const data = state.data;
   const loading = state.kind === 'loading';
-  const setFilter = (key: keyof typeof filters, value: string) => {
-    setFilters({ ...filters, [key]: value });
+  const initialLoad = loading && !data;
+  const refresh = () => void reload().catch(() => {});
+  const changeFilters = (changes: Partial<typeof filters>) => {
+    setFilters(current => ({ ...current, ...changes }));
     setPage(1);
   };
+
   return (
     <OperationsPage
       title='Reservations'
-      description='Manage cabin stays, dining seatings, and experiences. Reservation dates use UTC.'
+      description='Manage cabin stays, dining seatings, and experiences.'
       action={
-        <Button as={Link} href='/calendar' color='primary' variant='flat'>
-          Occupancy calendar
-        </Button>
+        <div className='flex gap-1.5'>
+          <Button
+            variant='bordered'
+            className='h-11 min-w-11 border-1 px-0 lg:px-4'
+            aria-label='Refresh reservations'
+            onPress={refresh}
+            isDisabled={loading || Boolean(dateError)}
+            startContent={
+              <RefreshCw
+                aria-hidden
+                size={16}
+                className={loading && data ? 'motion-safe:animate-spin' : ''}
+              />
+            }
+          >
+            <span className='sr-only lg:not-sr-only'>Refresh</span>
+          </Button>
+          <Button
+            as={Link}
+            href='/calendar'
+            color='primary'
+            variant='flat'
+            aria-label='Occupancy calendar'
+            className='h-11 min-w-11 px-0 lg:px-4'
+            startContent={<CalendarDays aria-hidden size={16} />}
+          >
+            <span className='sr-only lg:not-sr-only'>Occupancy calendar</span>
+          </Button>
+        </div>
       }
     >
-      <Card>
-        <CardBody className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
-          <OperationsSelect
-            label='Type'
-            value={filters.type}
-            onChange={value => setFilter('type', value)}
-            options={[
-              { value: '', label: 'All types' },
-              ...RESERVATION_TYPES.map(type => ({
-                value: type,
-                label: type.charAt(0).toUpperCase() + type.slice(1),
-              })),
-            ]}
-          />
-          <OperationsSelect
-            label='Status group'
-            value={filters.lifecycle}
-            onChange={value => setFilter('lifecycle', value)}
-            options={[
-              { value: '', label: 'All statuses' },
-              ...LIFECYCLES.map(status => ({
-                value: status,
-                label: status.replace('_', ' '),
-              })),
-            ]}
-          />
-          <Input
-            label='From'
-            type='date'
-            size='sm'
-            variant='bordered'
-            value={filters.from}
-            onValueChange={value => setFilter('from', value)}
-          />
-          <Input
-            label='Before'
-            type='date'
-            size='sm'
-            variant='bordered'
-            value={filters.to}
-            onValueChange={value => setFilter('to', value)}
-          />
-        </CardBody>
-      </Card>
-      {filters.resourceId && (
-        <Button
-          color='primary'
-          variant='light'
-          onPress={() => setFilter('resourceId', '')}
-        >
-          Clear selected listing filter
-        </Button>
-      )}
-      <OperationsError message={error} />
-      {error && (
-        <Button onPress={() => void reload().catch(() => {})}>Retry</Button>
-      )}
-      {loading ? (
-        <OperationsLoading label='Loading reservations…' />
-      ) : (
-        !error && (
+      <div className='@container flex flex-col gap-6'>
+        <ReservationFilters
+          filters={filters}
+          hasFilters={hasFilters}
+          invalidDate={invalidDate}
+          onChange={changeFilters}
+        />
+        {!dateError && (
           <>
-            <p className='text-sm'>{data.total} reservations</p>
-            <div className='overflow-x-auto'>
-              <Table
-                aria-label='Reservations'
-                classNames={{
-                  wrapper: 'border border-divider',
-                  th: 'bg-default-100 text-default-600',
-                  td: 'py-3',
-                }}
-              >
-                <TableHeader>
-                  {[
-                    'Date / time',
-                    'Type',
-                    'Reservation',
-                    'Guest',
-                    'Party',
-                    'Status',
-                    'Payment',
-                  ].map(label => (
-                    <TableColumn key={label}>{label}</TableColumn>
-                  ))}
-                </TableHeader>
-                <TableBody emptyContent='No reservations match these filters.'>
-                  {data.rows.map(row => (
-                    <TableRow
-                      className='border-t border-default-200'
-                      key={row.type + ':' + row._id}
-                    >
-                      <TableCell className='p-3 whitespace-nowrap'>
-                        {utcDate(row.date)}
-                        {row.endDate && <> – {utcDate(row.endDate)}</>}
-                        {row.time && <div>{row.time}</div>}
-                      </TableCell>
-                      <TableCell className='p-3 capitalize'>
-                        {row.type}
-                      </TableCell>
-                      <TableCell className='p-3'>
-                        <Link
-                          className='text-primary hover:underline font-medium'
-                          href={reservationHref(row.type, row._id)}
-                        >
-                          {row.resourceName}
-                        </Link>
-                      </TableCell>
-                      <TableCell className='p-3'>
-                        <Link
-                          href={'/guests/' + row.customer}
-                          className='underline'
-                        >
-                          {row.customerName}
-                        </Link>
-                      </TableCell>
-                      <TableCell className='p-3'>{row.partySize}</TableCell>
-                      <TableCell className='p-3'>
-                        <Chip
-                          size='sm'
-                          variant='flat'
-                          color={getStatusColor(row.status)}
-                        >
-                          {row.status}
-                        </Chip>
-                      </TableCell>
-                      <TableCell className='p-3 whitespace-nowrap'>
-                        {formatReservationAmount(
-                          row.totalPrice,
-                          settings?.currency
+            <p role='status' className='sr-only'>
+              {initialLoad
+                ? 'Loading reservations…'
+                : loading
+                  ? 'Refreshing reservations…'
+                  : state.kind === 'ready'
+                    ? `${state.data.total} reservations. Page ${page}.`
+                    : ''}
+            </p>
+            <section
+              aria-label='Reservation results'
+              aria-busy={loading}
+              className='space-y-4'
+            >
+              {state.kind === 'error' ? (
+                <>
+                  <OperationsError message={state.message} />
+                  <Button variant='bordered' onPress={refresh}>
+                    Retry
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <div className='flex items-center gap-2'>
+                      <h2 className='font-semibold'>
+                        {filters.type ? (
+                          <span className='capitalize'>
+                            {filters.type} reservations
+                          </span>
+                        ) : (
+                          'All reservations'
                         )}
-                        <div className='mt-1'>
-                          <Chip
-                            size='sm'
+                      </h2>
+                      {data && (
+                        <span className='rounded-md border border-default-200 px-2 text-xs tabular-nums text-default-600'>
+                          {data.total}
+                        </span>
+                      )}
+                    </div>
+                    <span aria-hidden className='text-xs text-default-500'>
+                      {initialLoad
+                        ? 'Loading…'
+                        : loading
+                          ? 'Refreshing…'
+                          : 'Earliest first'}
+                    </span>
+                  </div>
+                  {data && !data.rows.length ? (
+                    <div className='flex flex-col items-center gap-3 rounded-2xl border border-default-200 bg-content1 px-4 py-12 text-center'>
+                      {hasFilters ? (
+                        <ListFilter
+                          size={28}
+                          aria-hidden
+                          className='text-default-500'
+                        />
+                      ) : (
+                        <Inbox
+                          size={28}
+                          aria-hidden
+                          className='text-default-500'
+                        />
+                      )}
+                      <h3 className='text-lg font-semibold'>
+                        {page > 1
+                          ? 'No reservations on this page'
+                          : hasFilters
+                            ? 'No matching reservations'
+                            : 'No reservations yet'}
+                      </h3>
+                      {page > 1 ? (
+                        <Button
+                          color='primary'
+                          variant='flat'
+                          onPress={() => setPage(1)}
+                        >
+                          Back to first page
+                        </Button>
+                      ) : hasFilters ? (
+                        <>
+                          <p className='text-sm text-default-600'>
+                            Try another date or status, or clear your filters to
+                            see all reservations.
+                          </p>
+                          <Button
+                            color='primary'
                             variant='flat'
-                            color={row.isPaid ? 'success' : 'warning'}
+                            onPress={() =>
+                              changeFilters(emptyReservationFilters)
+                            }
                           >
-                            {row.isPaid ? 'Paid' : 'Balance due'}
-                          </Chip>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                            Clear filters
+                          </Button>
+                        </>
+                      ) : (
+                        <p className='text-sm text-default-600'>
+                          Cabin, dining, and experience reservations will appear
+                          here.
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <ReservationRecords
+                      rows={data?.rows}
+                      currency={settings?.currency}
+                    />
+                  )}
+                  {data && data.rows.length > 0 && (
+                    <OperationsPagination
+                      page={page}
+                      total={data.total}
+                      loading={loading}
+                      onChange={setPage}
+                    />
+                  )}
+                </>
+              )}
+            </section>
           </>
-        )
-      )}
-      <OperationsPagination
-        page={page}
-        total={data.total}
-        loading={loading}
-        onChange={setPage}
-      />
+        )}
+      </div>
     </OperationsPage>
   );
 }

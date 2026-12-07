@@ -28,10 +28,10 @@ source to verify contracts before changing them.
 | [Guests](<app/(dashboard)/guests/page.tsx>)           | Identity presentation, search, card grid and content-shaped skeletons            |
 | [Settings](<app/(dashboard)/settings/page.tsx>)       | Grouped form sections, persistent draft feedback and save/discard actions        |
 
-Reservations, Calendar, Audit history and Staff are **adoption targets**, not visual
-sources of truth. Their existing contracts still govern data, permissions and
-navigation. Do not copy their divergent controls or loading treatments into the
-original pages. The later page redesigns require their own bounded implementation.
+The Reservations inbox now follows the Bookings card and table pattern. Calendar,
+Audit history and Staff remain adoption targets. Use the original pages above
+as the design baseline and preserve each operations page's data, permissions
+and navigation. [Reservations browser review](../../docs/refactoring/reservations-inbox-review.md)
 
 ## Theme, color and typography
 
@@ -85,11 +85,10 @@ larger form/detail sections use `p-6`. These are reference values, not new token
   where the task calls for one.
 - Keep related filters together, with the result count near the results.
 - Make phone actions fit by wrapping or stacking; do not force a wide toolbar.
-- The [dashboard shell](<app/(dashboard)/layout.tsx>) owns the outer page gutter;
-  page wrappers own header rhythm and task-specific content width. When adapting
-  the later operations pages, reconcile the shared wrapper at that boundary and
-  verify all of its consumers. Nested legacy `px-6` + `px-4` + `p-6` is not a rule
-  to reproduce; preserve useful content width without compensating negative margins.
+- The dashboard shell owns the outer page gutter. The shared operations wrapper
+  owns header spacing and content width. Reservations, Calendar, Audit history
+  and Staff all use this wrapper. [Dashboard layout](<app/(dashboard)/layout.tsx>) ·
+  [OperationsPage](components/OperationsPage.tsx)
 - Use HeroUI surfaces and restrained borders/shadows consistent with adjacent
   pages. Avoid adding a separate outer card when the contents already provide the
   necessary grouping. Do not build multiple empty frames around a card list.
@@ -152,9 +151,11 @@ historical stay. See the [booking form hook](hooks/useBookingForm.ts).
 
 **Consistency rules for new or redesigned controls:**
 
-- Use the same HeroUI picker family: `DatePicker` for a single date and
-  `DateRangePicker` when a coupled range is appropriate. Keep the existing
-  [dependency override](../../pnpm-workspace.yaml) for compatible date types.
+- Use HeroUI `DatePicker` for a single date and `DateRangePicker` for a coupled
+  range. The Reservations inbox uses a one-month, clearable date filter. It
+  takes a nullable `CalendarDate` and leaves serialization and range rules to
+  the page. [OperationsDateFilter](components/OperationsDateFilter.tsx) ·
+  [Date dependency override](../../pnpm-workspace.yaml)
 - Hold selected days as `CalendarDate` values / validated `YYYY-MM-DD` strings,
   not browser-local instants. For filter controls, clearing a nullable picker
   must clear the filter and omit its query parameter; clearing must not silently

@@ -160,15 +160,32 @@ it('sorts and paginates the whole union once, preserving times and native status
 });
 it('applies date filters before pagination and resolves missing catalog references safely', async () => {
   const f = await fixtures();
-  await booking(f.cabin._id, new Date('2030-05-31'), new Date('2030-06-02'));
-  await booking(f.cabin._id, new Date('2030-06-10'), new Date('2030-06-12'));
-  await Cabin.deleteOne({ _id: f.cabin._id });
-  const [result] = await Booking.aggregate(
-    reservationPipeline(new URLSearchParams('from=2030-06-01&to=2030-07-01'))
-      .pipeline
+  const overlapping = await booking(
+    f.cabin._id,
+    new Date('2030-05-31'),
+    new Date('2030-06-02')
   );
-  expect(result.total[0].count).toBe(1);
-  expect(result.rows[0].resourceName).toBe('Removed listing');
+  const atFrom = await booking(f.cabin._id, day, new Date('2030-06-04'));
+  const atBefore = await booking(
+    f.cabin._id,
+    new Date('2030-07-01'),
+    new Date('2030-07-03')
+  );
+  await Cabin.deleteOne({ _id: f.cabin._id });
+  for (const [query, expected] of [
+    ['from=2030-06-01&to=2030-07-01', [atFrom.id]],
+    ['from=2030-06-01', [atFrom.id, atBefore.id]],
+    ['to=2030-07-01', [overlapping.id, atFrom.id]],
+  ] as const) {
+    const result = await readReservationInboxResponse(
+      await listReservations(
+        new Request('https://admin.test/api/reservations?' + query)
+      )
+    );
+    expect(result.rows.map(row => row._id)).toEqual(expected);
+    expect(result.total).toBe(expected.length);
+    expect(result.rows[0].resourceName).toBe('Removed listing');
+  }
 });
 it('includes boundary-crossing cabin stays and excludes checkout-day/cancelled occupancy', async () => {
   const f = await fixtures();
