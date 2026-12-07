@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import type { OperationsSelect } from '@/components/OperationsPage';
@@ -15,6 +16,10 @@ import AuditPage from '@/app/(dashboard)/audit/page';
 import StaffPage from '@/app/(dashboard)/staff/page';
 import type { AppSettings } from '@/types';
 import { legacyCurrencySettings } from '../setup/settings-fixture';
+let mockSearch = '';
+jest.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(mockSearch),
+}));
 jest.mock('@/components/AuthGuard', () => ({
   useStaffAccess: () => ({ userId: 'self' }),
 }));
@@ -86,6 +91,7 @@ function ok(data: unknown) {
   return { ok: true, json: async () => ({ success: true, data }) };
 }
 beforeEach(() => {
+  mockSearch = '';
   mockSettings = undefined;
   fetchMock.mockReset();
   global.fetch = fetchMock;
@@ -247,7 +253,9 @@ test('inbox retry keeps page/limit filters and clears a failed load', async () =
   const url = String(fetchMock.mock.calls[0][0]);
   expect(url).toContain('page=1&limit=25&from=');
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  await screen.findByText('Supper');
+  expect(
+    await screen.findByRole('table', { name: 'Reservations' })
+  ).toHaveTextContent('Supper');
   expect(String(fetchMock.mock.calls[1][0])).toBe(url);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
@@ -266,8 +274,13 @@ test.each([
     );
     render(<ReservationsPage />);
 
-    expect(await screen.findByText(displayed)).toBeInTheDocument();
-    expect(screen.getByText('Balance due')).toBeInTheDocument();
+    for (const record of [
+      await screen.findByRole('article'),
+      screen.getByRole('table', { name: 'Reservations' }),
+    ]) {
+      expect(record).toHaveTextContent(displayed);
+      expect(record).toHaveTextContent('Not fully paid');
+    }
   }
 );
 
@@ -288,13 +301,14 @@ test('inbox keeps other rows visible when a stored amount cannot be formatted', 
   );
   render(<ReservationsPage />);
 
-  const supper = (await screen.findByRole('link', { name: 'Supper' })).closest(
-    'tr'
+  const table = within(
+    await screen.findByRole('table', { name: 'Reservations' })
   );
+  const supper = table.getByRole('link', { name: 'Supper' }).closest('tr');
   expect(supper).toHaveTextContent('Amount unavailable');
-  expect(supper).toHaveTextContent('Balance due');
+  expect(supper).toHaveTextContent('Not fully paid');
   expect(
-    screen.getByRole('link', { name: 'Breakfast' }).closest('tr')
+    table.getByRole('link', { name: 'Breakfast' }).closest('tr')
   ).toHaveTextContent('$10.00');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
@@ -323,17 +337,16 @@ test('changing inbox filters aborts and ignores a late response for the previous
       })
     );
   render(<ReservationsPage />);
-  fireEvent.change(screen.getByLabelText('Type'), {
-    target: { value: 'experience' },
-  });
-  await screen.findByText('Current listing');
+  fireEvent.click(screen.getByRole('button', { name: 'Experiences' }));
+  const table = await screen.findByRole('table', { name: 'Reservations' });
+  expect(table).toHaveTextContent('Current listing');
   expect(String(fetchMock.mock.calls[1][0])).toContain('type=experience');
   expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
   await act(async () => {
     finish(ok(inbox));
   });
   expect(screen.queryByText('Supper')).not.toBeInTheDocument();
-  expect(screen.getByText('Current listing')).toBeInTheDocument();
+  expect(table).toHaveTextContent('Current listing');
 });
 
 test.each([
@@ -366,8 +379,235 @@ test('inbox retries a malformed envelope and accepts an empty page', async () =>
     'Unable to load reservations'
   );
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  expect(await screen.findByText('0 reservations')).toBeInTheDocument();
+  expect(
+    await screen.findByRole('heading', { name: 'No matching reservations' })
+  ).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('each card and table row has independent guest and reservation destinations and factual status and payment labels', async () => {
+  const dining = inbox.rows[0];
+  const cabin = {
+    ...dining,
+    type: 'cabin',
+    _id: '507f1f77bcf86cd799439020',
+    status: 'cancelled',
+    lifecycle: 'cancelled',
+    time: null,
+    endDate: '2040-01-04T00:00:00.000Z',
+    resourceName: 'The Lookout at Whispering Pines',
+    customerName: 'Alexandra Montgomery-Hawthorne',
+    customer: 'guest/one',
+  } as const;
+  const experience = {
+    ...dining,
+    type: 'experience',
+    _id: '507f1f77bcf86cd799439021',
+    status: null,
+    lifecycle: null,
+    totalPrice: 0,
+    isPaid: null,
+    resourceName: '',
+    customerName: '',
+    time: null,
+  } as const;
+  const rows = [cabin, { ...dining, isPaid: true }, experience];
+  fetchMock.mockResolvedValue(ok({ ...inbox, rows, total: rows.length }));
+  render(<ReservationsPage />);
+  const table = within(
+    await screen.findByRole('table', { name: 'Reservations' })
+  );
+  const tableRows = table.getAllByRole('row').slice(1);
+  const cards = screen.getAllByRole('article');
+  const expected = [
+    {
+      listing: cabin.resourceName,
+      name: cabin.customerName,
+      detail: '/bookings/' + cabin._id,
+      guest: '/guests/guest%2Fone',
+      fields: [
+        'Jan 1, 2040',
+        'Jan 4, 2040',
+        'Cancelled',
+        'Not marked paid',
+        '$10.00',
+      ],
+    },
+    {
+      listing: dining.resourceName,
+      name: dining.customerName,
+      detail: '/reservations/dining/' + dining._id,
+      guest: '/guests/customer',
+      fields: ['18:00', 'Confirmed', 'Paid', '$10.00'],
+    },
+    {
+      listing: 'Listing name unavailable',
+      name: 'Unavailable guest',
+      detail: '/reservations/experience/' + experience._id,
+      guest: '/guests/customer',
+      fields: [
+        'Time unavailable',
+        'Status unavailable',
+        'Payment unknown',
+        '$0.00',
+      ],
+    },
+  ];
+  expect(cards).toHaveLength(rows.length);
+  expect(tableRows).toHaveLength(rows.length);
+  expected.forEach(({ listing, name, detail, guest, fields }, index) => {
+    for (const record of [tableRows[index], cards[index]]) {
+      expect(within(record).getAllByRole('link')).toHaveLength(2);
+      expect(
+        within(record).getByRole('link', { name: listing })
+      ).toHaveAttribute('href', detail);
+      expect(within(record).getByRole('link', { name })).toHaveAttribute(
+        'href',
+        guest
+      );
+      expect(record.querySelector('a a, button a, a button')).toBeNull();
+      for (const field of fields) expect(record).toHaveTextContent(field);
+    }
+  });
+});
+
+test('clearing independent historical bounds and changing type reset pagination and preserve the other filters', async () => {
+  mockSearch =
+    'type=dining&resourceId=' +
+    inbox.rows[0].resourceId +
+    '&from=2020-03-08&to=2020-03-10';
+  fetchMock.mockImplementation(async (url: string) =>
+    ok({
+      ...inbox,
+      total: 51,
+      page: Number(new URL(url, 'https://admin.test').searchParams.get('page')),
+    })
+  );
+  render(<ReservationsPage />);
+  const lastQuery = () =>
+    new URL(String(fetchMock.mock.lastCall?.[0]), 'https://admin.test')
+      .searchParams;
+  async function nextPage() {
+    fireEvent.click(await screen.findByRole('button', { name: /next page/i }));
+    await waitFor(() => expect(lastQuery().get('page')).toBe('2'));
+  }
+  await nextPage();
+  expect(lastQuery().get('from')).toBe('2020-03-08');
+  expect(lastQuery().get('to')).toBe('2020-03-10');
+  fireEvent.click(screen.getByRole('button', { name: 'Clear From date' }));
+  await waitFor(() => expect(lastQuery().has('from')).toBe(false));
+  expect(lastQuery().get('page')).toBe('1');
+  expect(lastQuery().get('to')).toBe('2020-03-10');
+  expect(lastQuery().get('resourceId')).toBe(inbox.rows[0].resourceId);
+  await nextPage();
+  fireEvent.click(screen.getByRole('button', { name: 'Experiences' }));
+  await waitFor(() => expect(lastQuery().get('type')).toBe('experience'));
+  expect(lastQuery().get('page')).toBe('1');
+  fireEvent.click(screen.getByRole('button', { name: 'Clear Before date' }));
+  await waitFor(() => expect(lastQuery().has('to')).toBe(false));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Clear selected listing filter' })
+  );
+  await waitFor(() => expect(lastQuery().has('resourceId')).toBe(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  await waitFor(() => expect(lastQuery().toString()).toBe('page=1&limit=25'));
+});
+
+test('refresh retains current records and filtering hides them until the new query resolves', async () => {
+  let finish!: (response: ReturnType<typeof ok>) => void;
+  const pending = () =>
+    new Promise(resolve => {
+      finish = resolve;
+    });
+  fetchMock
+    .mockResolvedValueOnce(ok(inbox))
+    .mockImplementationOnce(pending)
+    .mockImplementationOnce(pending);
+  render(<ReservationsPage />);
+  const region = screen.getByRole('region', { name: 'Reservation results' });
+  expect(region).toHaveAttribute('aria-busy', 'true');
+  expect(screen.getByRole('status')).toHaveTextContent('Loading reservations');
+  await screen.findByRole('table', { name: 'Reservations' });
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh reservations' }));
+  expect(region).toHaveAttribute('aria-busy', 'true');
+  expect(region).toHaveTextContent('Supper');
+  await act(async () => finish(ok(inbox)));
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(region).not.toHaveTextContent('Supper');
+  await act(async () => finish(ok({ ...inbox, rows: [], total: 0 })));
+  expect(
+    await screen.findByRole('heading', { name: 'No reservations yet' })
+  ).toBeInTheDocument();
+});
+
+test('retrying a rejected refresh keeps prior reservations hidden until a successful read', async () => {
+  let finish!: (response: ReturnType<typeof ok>) => void;
+  fetchMock
+    .mockResolvedValueOnce(ok(inbox))
+    .mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: async () => ({ error: 'Access denied' }),
+    })
+    .mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+  render(<ReservationsPage />);
+  await screen.findByRole('table', { name: 'Reservations' });
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh reservations' }));
+  await screen.findByRole('alert');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(screen.queryByText('Supper')).not.toBeInTheDocument();
+  await act(async () => finish(ok(inbox)));
+  expect(screen.getByRole('table', { name: 'Reservations' })).toHaveTextContent(
+    'Supper'
+  );
+});
+
+test('a historical day chosen in the calendar is sent as a UTC date-only bound', async () => {
+  // jsdom has no layout observer for the real HeroUI calendar popover.
+  const originalObserver = window.ResizeObserver;
+  window.ResizeObserver = class {
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+  };
+  try {
+    mockSearch = 'from=2020-03-08&to=2020-03-10';
+    fetchMock.mockResolvedValue(ok(inbox));
+    render(<ReservationsPage />);
+    await screen.findByRole('table', { name: 'Reservations' });
+    fireEvent.click(screen.getByRole('button', { name: /Open From calendar/ }));
+    const calendar = await screen.findByRole('dialog');
+    fireEvent.click(
+      within(calendar).getByRole('button', { name: 'Monday, March 9, 2020' })
+    );
+    await waitFor(() =>
+      expect(fetchMock.mock.lastCall?.[0]).toBe(
+        '/api/reservations?page=1&limit=25&from=2020-03-09&to=2020-03-10'
+      )
+    );
+  } finally {
+    window.ResizeObserver = originalObserver;
+  }
+});
+
+test('equal date bounds stay editable and clearing recovers the valid open-ended query', async () => {
+  mockSearch = 'from=2020-03-08&to=2020-03-08';
+  fetchMock.mockResolvedValue(ok(inbox));
+  render(<ReservationsPage />);
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Before must be later'
+  );
+  expect(fetchMock).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear Before date' }));
+  await screen.findByRole('table', { name: 'Reservations' });
+  expect(fetchMock.mock.calls[0][0]).toBe(
+    '/api/reservations?page=1&limit=25&from=2020-03-08'
+  );
 });
 
 function renderCalendar() {

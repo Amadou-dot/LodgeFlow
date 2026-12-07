@@ -9,9 +9,11 @@ type LoadState<T> =
 export function useResourceLoad<T>({
   resourceKey,
   request,
+  retainDataOnError = true,
 }: {
   resourceKey: string;
   request: (signal: AbortSignal) => Promise<T>;
+  retainDataOnError?: boolean;
 }) {
   const context = useMemo(
     () => ({
@@ -59,12 +61,15 @@ export function useResourceLoad<T>({
         state: {
           kind: 'error',
           message,
-          data: previous.context === context ? previous.state.data : undefined,
+          data:
+            retainDataOnError && previous.context === context
+              ? previous.state.data
+              : undefined,
         },
       }));
       throw error;
     }
-  }, [context, request]);
+  }, [context, request, retainDataOnError]);
   useEffect(() => {
     context.active = true;
     void reload().catch(() => {});
