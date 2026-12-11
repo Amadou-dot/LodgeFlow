@@ -643,19 +643,20 @@ test('equal date bounds stay editable and clearing recovers the valid open-ended
 });
 
 function renderCalendar() {
-  jest.useFakeTimers({ now: new Date('2040-01-15T12:00:00.000Z') });
+  jest.useFakeTimers({ now: new Date('2040-01-01T01:00:00.000Z') });
   render(<CalendarPage />);
 }
 
 const calendarWindow = {
   start: '2040-01-01T00:00:00.000Z',
-  end: '2040-02-01T00:00:00.000Z',
+  end: '2040-01-08T00:00:00.000Z',
 };
 const cabinId = '507f1f77bcf86cd799439013';
 const bookingId = '507f1f77bcf86cd799439014';
-const cabinMonth = {
+const cabinWeek = {
   ...calendarWindow,
   resources: [{ _id: cabinId, name: 'Creek cabin', status: null }],
+  boundaryDepartures: [],
   reservations: [
     {
       _id: bookingId,
@@ -667,7 +668,7 @@ const cabinMonth = {
     },
   ],
 };
-const diningMonth = {
+const diningWeek = {
   ...calendarWindow,
   resources: [
     {
@@ -680,7 +681,7 @@ const diningMonth = {
   ],
   usage: [],
 };
-const experienceMonth = {
+const experienceWeek = {
   ...calendarWindow,
   resources: [{ _id: '507f1f77bcf86cd799439015', name: 'Local hike' }],
   usage: [],
@@ -691,27 +692,27 @@ test.each([
     'cabin',
     'cabins',
     {
-      ...cabinMonth,
-      reservations: [{ ...cabinMonth.reservations[0], checkOutDate: 'soon' }],
+      ...cabinWeek,
+      reservations: [{ ...cabinWeek.reservations[0], checkOutDate: 'soon' }],
     },
   ],
   [
     'dining',
     'dining',
     {
-      ...diningMonth,
-      resources: [{ ...diningMonth.resources[0], maxPeople: '4' }],
+      ...diningWeek,
+      resources: [{ ...diningWeek.resources[0], maxPeople: '4' }],
     },
   ],
   [
     'experience',
     'experiences',
     {
-      ...experienceMonth,
+      ...experienceWeek,
       usage: [
         {
           _id: {
-            resourceId: experienceMonth.resources[0]._id,
+            resourceId: experienceWeek.resources[0]._id,
             date: '2040-01-01',
           },
           used: '3',
@@ -725,14 +726,16 @@ test.each([
     if (view === 'cabins') fetchMock.mockResolvedValueOnce(ok(payload));
     else
       fetchMock
-        .mockResolvedValueOnce(ok(cabinMonth))
+        .mockResolvedValueOnce(ok(cabinWeek))
         .mockResolvedValueOnce(ok(payload));
     renderCalendar();
     if (view !== 'cabins') {
       await screen.findByText('Creek cabin');
-      fireEvent.change(screen.getByLabelText('View'), {
-        target: { value: view },
-      });
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: view === 'dining' ? 'Dining' : 'Experiences',
+        })
+      );
     }
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -745,23 +748,93 @@ test.each([
 );
 
 test('calendar preserves checkout-day availability in the UTC window', async () => {
-  fetchMock.mockResolvedValueOnce(ok(cabinMonth));
+  fetchMock.mockResolvedValueOnce(ok(cabinWeek));
   renderCalendar();
 
+  const card = within(await screen.findByRole('article'));
+  expect(card.getByText('Occupied')).toBeVisible();
+  expect(screen.getByText('Ongoing stay')).toBeVisible();
+  expect(screen.getByText('Confirmed')).toBeVisible();
   expect(
-    await screen.findByRole('link', { name: 'confirmed' })
+    screen.getByRole('link', { name: /Open booking for Creek cabin/ })
   ).toHaveAttribute('href', '/bookings/' + bookingId);
+  fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
+  expect(card.getByText('Vacant')).toBeVisible();
+  expect(screen.getByText('Departure')).toBeVisible();
+  expect(screen.getByText('Availability unknown')).toBeVisible();
+  expect(card.queryByText('Occupied')).not.toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test('the day roster keeps turnover events and disabled listings distinct, and can clear an empty filter', async () => {
+  const outgoing = '507f1f77bcf86cd799439016';
+  fetchMock.mockResolvedValueOnce(
+    ok({
+      ...cabinWeek,
+      resources: [{ ...cabinWeek.resources[0], status: 'maintenance' }],
+      reservations: [
+        { ...cabinWeek.reservations[0], checkInDate: calendarWindow.start },
+      ],
+      boundaryDepartures: [
+        {
+          ...cabinWeek.reservations[0],
+          _id: outgoing,
+          checkOutDate: calendarWindow.start,
+          status: 'checked-out',
+        },
+      ],
+    })
+  );
+  renderCalendar();
+  expect(await screen.findByText('Arrival')).toBeVisible();
+  expect(screen.getByText('Departure')).toBeVisible();
+  expect(screen.getByText('Checked Out')).toBeVisible();
   expect(
-    screen.getByTitle('Creek cabin: available 2040-01-02')
-  ).toBeInTheDocument();
+    within(screen.getByRole('article')).getByText('Occupied')
+  ).toBeVisible();
+  expect(screen.getByText(/Unavailable for new bookings/)).toBeVisible();
   expect(
-    screen.queryByTitle('Creek cabin: available 2040-01-01')
-  ).not.toBeInTheDocument();
+    screen.getByRole('link', {
+      name: /Open booking for Creek cabin, Departure/,
+    })
+  ).toHaveAttribute('href', '/bookings/' + outgoing);
+  expect(
+    screen.getByRole('link', { name: /Open booking for Creek cabin, Arrival/ })
+  ).toHaveAttribute('href', '/bookings/' + bookingId);
+  fireEvent.change(screen.getByLabelText('Day filter'), {
+    target: { value: 'vacant' },
+  });
+  expect(screen.getByText('No matching listings')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(screen.getByText('Creek cabin')).toBeVisible();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test('calendar separates initial loading, retryable failures and an empty catalog', async () => {
+  fetchMock
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValueOnce(
+      ok({ ...cabinWeek, resources: [], reservations: [] })
+    );
+  renderCalendar();
+  expect(screen.getByLabelText('Calendar results')).toHaveAttribute(
+    'aria-busy',
+    'true'
+  );
+  expect(screen.getByText('Loading calendar…')).toBeInTheDocument();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Offline');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('No listings yet')).toBeVisible();
+  expect(screen.getByLabelText('Calendar results')).toHaveAttribute(
+    'aria-busy',
+    'false'
+  );
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
 test.each([
-  ['valid', cabinMonth],
-  ['malformed', { ...cabinMonth, start: 'bad' }],
+  ['valid', cabinWeek],
+  ['malformed', { ...cabinWeek, start: 'bad' }],
 ])(
   'calendar ignores a late %s body after switching views',
   async (_label, late) => {
@@ -776,20 +849,20 @@ test.each([
             finish = resolve;
           }),
       })
-      .mockResolvedValueOnce(ok(diningMonth));
+      .mockResolvedValueOnce(ok(diningWeek));
     renderCalendar();
     await act(async () => {});
-    fireEvent.change(screen.getByLabelText('View'), {
-      target: { value: 'dining' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Dining' }));
 
     expect(await screen.findByText('Dinner')).toBeInTheDocument();
-    expect(screen.getAllByText('0 booked')).toHaveLength(31);
+    expect(screen.getByText('0 booked')).toBeInTheDocument();
     expect(
       screen.getByText('Unavailable for new bookings')
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole('link', { name: '0 booked' })[0]
+      screen.getByRole('link', {
+        name: 'Open Dinner reservations on 2040-01-01',
+      })
     ).toHaveAttribute(
       'href',
       '/reservations?type=dining&from=2040-01-01&to=2040-01-02&resourceId=' +
@@ -816,11 +889,11 @@ test.each([
     { start: '2040-02-01T00:00:00.000Z', end: '2040-03-01T00:00:00.000Z' },
   ],
   ['a shifted start', { start: '2040-01-01T01:00:00.000Z' }],
-  ['a shifted end', { end: '2040-02-01T01:00:00.000Z' }],
+  ['a shifted end', { end: '2040-01-08T01:00:00.000Z' }],
 ])(
   'calendar rejects %s for the selected January window',
   async (_name, range) => {
-    fetchMock.mockResolvedValueOnce(ok({ ...cabinMonth, ...range }));
+    fetchMock.mockResolvedValueOnce(ok({ ...cabinWeek, ...range }));
     renderCalendar();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -831,3 +904,137 @@ test.each([
     ).not.toBeInTheDocument();
   }
 );
+
+test('desktop ranges and date selection preserve booking links and the selected day across layouts', async () => {
+  const matchMedia = window.matchMedia;
+  const media = matchMedia('(min-width: 67rem)');
+  let wide = true;
+  const viewport = new EventTarget();
+  const resized = () => {
+    viewport.dispatchEvent(new Event('change'));
+  };
+  window.matchMedia = query =>
+    query === media.media
+      ? {
+          ...media,
+          matches: wide,
+          addEventListener: viewport.addEventListener.bind(viewport),
+          removeEventListener: viewport.removeEventListener.bind(viewport),
+        }
+      : matchMedia(query);
+  try {
+    const next = {
+      ...cabinWeek.reservations[0],
+      _id: '507f1f77bcf86cd799439022',
+      checkInDate: cabinWeek.reservations[0].checkOutDate,
+      checkOutDate: '2040-01-03T00:00:00.000Z',
+    };
+    const week = {
+      ...cabinWeek,
+      reservations: [...cabinWeek.reservations, next],
+    };
+    fetchMock
+      .mockResolvedValueOnce(ok(week))
+      .mockResolvedValueOnce(ok({ ...week, end: '2040-01-15T00:00:00.000Z' }))
+      .mockResolvedValueOnce(ok({ ...week, end: '2040-02-01T00:00:00.000Z' }));
+    renderCalendar();
+    const table = within(
+      await screen.findByRole('table', { name: 'Occupancy calendar' })
+    );
+    expect(
+      table.getByRole('link', {
+        name: /Open booking for Creek cabin, .*Ongoing stay/,
+      })
+    ).toHaveAttribute('href', '/bookings/' + bookingId);
+    expect(
+      table.getByRole('link', { name: /Open booking for Creek cabin, Arrival/ })
+    ).toHaveAttribute('href', '/bookings/' + next._id);
+    expect(table.getAllByRole('columnheader')).toHaveLength(8);
+    fireEvent.click(screen.getByRole('button', { name: '2 weeks' }));
+    await screen.findByText('Creek cabin');
+    expect(screen.getAllByRole('columnheader')).toHaveLength(15);
+    fireEvent.click(screen.getByRole('button', { name: 'Month' }));
+    await screen.findByText('Creek cabin');
+    expect(screen.getAllByRole('columnheader')).toHaveLength(32);
+    fireEvent.click(screen.getByRole('button', { name: 'Select Jan 2, 2040' }));
+    fireEvent.change(screen.getByLabelText('Day filter'), {
+      target: { value: 'arrivals' },
+    });
+    const emptyDay = screen.getByRole('button', { name: 'Select Jan 3, 2040' });
+    emptyDay.focus();
+    fireEvent.click(emptyDay);
+    expect(screen.getByText('No matching listings')).toBeVisible();
+    expect(emptyDay).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Select Jan 2, 2040' }));
+    expect(screen.getByText('Creek cabin')).toBeVisible();
+    wide = false;
+    act(() => resized());
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText('Departure')).toBeVisible();
+    expect(screen.getByText('Arrival')).toBeVisible();
+    expect(screen.getByLabelText('Day filter')).toHaveValue('arrivals');
+    expect(screen.getByText('Jan 2, 2040')).toBeVisible();
+    wide = true;
+    act(() => resized());
+    expect(
+      screen.getByRole('button', { name: 'Select Jan 2, 2040' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  } finally {
+    window.matchMedia = matchMedia;
+  }
+});
+
+test('capacity links follow the selected UTC day and the type-specific totals', async () => {
+  const resourceId = diningWeek.resources[0]._id;
+  const date = '2040-01-02';
+  const hikeId = experienceWeek.resources[0]._id;
+  fetchMock
+    .mockResolvedValueOnce(ok(cabinWeek))
+    .mockResolvedValueOnce(
+      ok({
+        ...diningWeek,
+        usage: [
+          { _id: { resourceId, date, time: '18:00' }, used: 4 },
+          { _id: { resourceId, date, time: '20:00' }, used: 2 },
+        ],
+      })
+    )
+    .mockResolvedValueOnce(
+      ok({
+        ...experienceWeek,
+        usage: [{ _id: { resourceId: hikeId, date }, used: 8 }],
+      })
+    );
+  renderCalendar();
+  await screen.findByText('Creek cabin');
+  fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Dining' }));
+  expect(await screen.findByText('18:00')).toBeVisible();
+  expect(screen.getByText('4 / 4')).toHaveTextContent('Full');
+  expect(screen.getByText('20:00')).toBeVisible();
+  expect(screen.getByText('2 / 4')).toBeVisible();
+  expect(
+    screen.getByRole('link', { name: /Open Dinner reservations/ })
+  ).toHaveAttribute(
+    'href',
+    '/reservations?type=dining&from=2040-01-02&to=2040-01-03&resourceId=' +
+      resourceId
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Experiences' }));
+  expect(await screen.findByText('8 booked · uncapped')).toBeVisible();
+  expect(
+    screen.getByRole('link', { name: /Open Local hike reservations/ })
+  ).toHaveAttribute(
+    'href',
+    '/reservations?type=experience&from=2040-01-02&to=2040-01-03&resourceId=' +
+      hikeId
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+  expect(screen.getByText('0 booked · uncapped')).toBeVisible();
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+});

@@ -19,6 +19,7 @@ import {
 } from '@/lib/validations/reservation-calendar-json';
 import type { CalendarKind } from '@/types/reservation-calendar';
 import { logger } from '@/lib/logger';
+import type { BookingInput } from '../../setup/factories';
 jest.mock('@/lib/mongodb', () => jest.fn().mockResolvedValue(undefined));
 const start = new Date('2030-06-01');
 const end = new Date('2030-07-01');
@@ -69,7 +70,7 @@ async function fixtures() {
     category: 'Outdoor',
     ctaText: 'Book',
   });
-  await Booking.create({
+  const arrival = await Booking.create({
     cabin: cabin._id,
     customer: 'missing_guest',
     checkInDate: start,
@@ -95,7 +96,7 @@ async function fixtures() {
     numParticipants: 3,
     totalPrice: 90,
   });
-  return { cabin, dining, experience };
+  return { cabin, dining, experience, arrival };
 }
 
 test('cabin calendar preserves the exact lean projection and ISO range', async () => {
@@ -109,6 +110,7 @@ test('cabin calendar preserves the exact lean projection and ISO range', async (
       .select('cabin checkInDate checkOutDate status customer')
       .sort({ checkInDate: 1, _id: 1 })
       .lean(),
+    boundaryDepartures: [],
     start: start.toISOString(),
     end: end.toISOString(),
   };
@@ -121,6 +123,53 @@ test('cabin calendar preserves the exact lean projection and ISO range', async (
     data: json(expected),
   });
 });
+test('cabin turnover separates UTC start departures from arrivals and later checkouts without a lookback limit', async () => {
+  const { cabin, arrival } = await fixtures();
+  const priorStay = {
+    cabin: cabin._id,
+    customer: 'departing_guest',
+    checkInDate: new Date('2028-01-01'),
+    checkOutDate: start,
+    numGuests: 1,
+    cabinPrice: 200,
+    totalPrice: 200,
+    status: 'checked-out',
+  } satisfies Omit<BookingInput, 'numNights'>;
+  const departure = await Booking.create(priorStay);
+  const midday = await Booking.create({
+    ...priorStay,
+    cabin: new Types.ObjectId(),
+    checkOutDate: new Date('2030-06-01T12:00:00Z'),
+  });
+  await Booking.create({ ...priorStay, status: 'cancelled' });
+  await Booking.create({ ...priorStay, checkOutDate: new Date('2030-05-31') });
+
+  const result = await readCalendarResponse({
+    response: await cabins(
+      new Request(
+        'https://admin.test/api/calendar/cabins?start=2030-06-01T06:00:00Z&end=2032-01-01'
+      )
+    ),
+    kind: 'cabins',
+  });
+  expect(result.start).toBe(start.toISOString());
+  expect(Date.parse(result.end) - start.getTime()).toBe(180 * 86_400_000);
+  expect(result.reservations.map(row => row._id)).toEqual([
+    String(midday._id),
+    String(arrival._id),
+  ]);
+  expect(result.boundaryDepartures).toStrictEqual([
+    {
+      _id: String(departure._id),
+      cabin: String(cabin._id),
+      customer: priorStay.customer,
+      checkInDate: priorStay.checkInDate.toISOString(),
+      checkOutDate: start.toISOString(),
+      status: 'checked-out',
+    },
+  ]);
+});
+
 test('capacity calendars preserve seating/day grouping, sparse capacity and selected fields', async () => {
   const f = await fixtures();
   const dining = await diningCalendar(request());
@@ -234,6 +283,9 @@ test.each([inbox, cabins, diningCalendar, experiences])(
       error: createErrorResponse('Permission denied', 403),
     });
     expect((await route(request())).status).toBe(403);
+    expect(requireApiAuth).toHaveBeenCalledWith({
+      permission: 'bookings:read',
+    });
     expect(connectDB).not.toHaveBeenCalled();
   }
 );
@@ -279,6 +331,7 @@ test('calendar preserves UTC midnight normalization and same-day rejection', asy
   const expected = {
     resources: [],
     reservations: [],
+    boundaryDepartures: [],
     start: '2030-06-01T00:00:00.000Z',
     end: '2030-06-02T00:00:00.000Z',
   };
@@ -350,6 +403,32 @@ test('inbox and cabin calendar retain null and omitted stored booking and listin
     _id: String(legacyBooking._id),
     status: null,
   });
+
+  const departures = await readCalendarResponse({
+    response: await cabins(
+      new Request(
+        'https://admin.test/api/calendar/cabins?start=2030-06-03&end=2030-06-04'
+      )
+    ),
+    kind: 'cabins',
+  });
+  expect(departures.reservations).toEqual([]);
+  expect(departures.boundaryDepartures).toStrictEqual(
+    calendarBody.data.reservations
+  );
+  const expanded = {
+    ...departures,
+    boundaryDepartures: departures.boundaryDepartures.map(stay => ({
+      ...stay,
+      metadata: { source: 'legacy' },
+    })),
+  };
+  await expect(
+    readCalendarResponse({
+      response: Response.json({ success: true, data: expanded }),
+      kind: 'cabins',
+    })
+  ).resolves.toStrictEqual(expanded);
 
   const response = await inbox(
     new Request('https://admin.test/api/reservations?type=cabin')
@@ -479,7 +558,9 @@ test.each([
       start: start.toISOString(),
       end: end.toISOString(),
       resources: [],
-      ...(kind === 'cabins' ? { reservations: [] } : { usage: [] }),
+      ...(kind === 'cabins'
+        ? { reservations: [], boundaryDepartures: [] }
+        : { usage: [] }),
     };
     expect(
       await readCalendarResponse({ response: response.clone(), kind })
@@ -530,7 +611,64 @@ test('capacity response parsing preserves additive fields within resources and u
   ).toStrictEqual(expanded);
 });
 
+const departure = {
+  _id: '507f1f77bcf86cd799439011',
+  cabin: '507f1f77bcf86cd799439012',
+  customer: 'missing_guest',
+  checkInDate: '2030-05-29T00:00:00.000Z',
+  checkOutDate: start.toISOString(),
+};
+const sameBooking = { ...departure, _id: departure._id.toUpperCase() };
+
 test.each([
+  ['missing departures', 'cabins', { boundaryDepartures: undefined }],
+  [
+    'malformed departure',
+    'cabins',
+    { boundaryDepartures: [{ ...departure, customer: '' }] },
+  ],
+  [
+    'wrong departure boundary',
+    'cabins',
+    {
+      boundaryDepartures: [
+        { ...departure, checkOutDate: '2030-06-01T12:00:00.000Z' },
+      ],
+    },
+  ],
+  [
+    'departure starting outside the range',
+    'cabins',
+    { boundaryDepartures: [{ ...departure, checkInDate: end.toISOString() }] },
+  ],
+  [
+    'cancelled departure',
+    'cabins',
+    { boundaryDepartures: [{ ...departure, status: 'cancelled' }] },
+  ],
+  [
+    'repeated departure',
+    'cabins',
+    { boundaryDepartures: [departure, sameBooking] },
+  ],
+  [
+    'repeated reservation',
+    'cabins',
+    {
+      reservations: [departure, sameBooking].map(stay => ({
+        ...stay,
+        checkOutDate: end.toISOString(),
+      })),
+    },
+  ],
+  [
+    'duplicate across stay groups',
+    'cabins',
+    {
+      boundaryDepartures: [departure],
+      reservations: [{ ...sameBooking, checkOutDate: end.toISOString() }],
+    },
+  ],
   [
     'invalid day',
     'dining',
@@ -575,7 +713,9 @@ test.each([
             start: start.toISOString(),
             end: end.toISOString(),
             resources: [],
-            ...(kind === 'cabins' ? { reservations: [] } : { usage: [] }),
+            ...(kind === 'cabins'
+              ? { reservations: [], boundaryDepartures: [] }
+              : { usage: [] }),
             ...fields,
           },
         }),

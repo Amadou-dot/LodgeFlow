@@ -28,10 +28,12 @@ source to verify contracts before changing them.
 | [Guests](<app/(dashboard)/guests/page.tsx>)           | Identity presentation, search, card grid and content-shaped skeletons            |
 | [Settings](<app/(dashboard)/settings/page.tsx>)       | Grouped form sections, persistent draft feedback and save/discard actions        |
 
-The Reservations inbox now follows the Bookings card and table pattern. Calendar,
-Audit history and Staff remain adoption targets. Use the original pages above
-as the design baseline and preserve each operations page's data, permissions
-and navigation. [Reservations browser review](../../docs/refactoring/reservations-inbox-review.md)
+The Reservations inbox follows the Bookings card and table pattern. Calendar
+uses a daily roster and a desktop planning timeline. Audit history and Staff
+remain adoption targets. Use the original pages above as the design baseline
+and preserve each operations page's data, permissions and navigation.
+[Reservations browser review](../../docs/refactoring/reservations-inbox-review.md) ·
+[Calendar browser review](../../docs/refactoring/calendar-review.md)
 
 ## Theme, color and typography
 
@@ -203,8 +205,11 @@ desktop preference is a table. Use these as the default administrative pattern.
 - Keep selection, filters, pagination and the current record coherent across
   layouts. CSS-hidden alternate markup must not leave duplicate focus targets.
 - Essential phone workflows must not require horizontal scrolling across every
-  record. Calendar planning needs its own approved layout, keeping listing and
-  date context together rather than inheriting the month table unchanged.
+  record. [Calendar](<app/(dashboard)/calendar/page.tsx>) pairs each listing
+  with the selected UTC day on narrow screens. At 67rem and wider, the timeline
+  uses the full dashboard content width and pins the listing and date headers
+  inside its scroll area. Preserve the selected date, listing type and filter
+  when moving between these layouts.
 - Use breakpoints when the content needs them; verify intermediate widths,
   lengthy names, populated and empty records, and text zoom.
 
