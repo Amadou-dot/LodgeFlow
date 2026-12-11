@@ -129,8 +129,45 @@ export const calendarJsonSchemas = {
       ...calendarRange,
       resources: z.array(cabinResourceSchema),
       reservations: z.array(calendarStaySchema),
+      boundaryDepartures: z.array(calendarStaySchema),
     })
-    .refine(orderedRange),
+    .refine(orderedRange)
+    .superRefine((calendar, context) => {
+      const seen = new Set<string>();
+      const end = Date.parse(calendar.end);
+      for (const group of ['reservations', 'boundaryDepartures'] as const) {
+        calendar[group].forEach((stay, index) => {
+          const id = stay._id.toLowerCase();
+          if (seen.has(id))
+            context.addIssue({
+              code: 'custom',
+              path: [group, index, '_id'],
+              message: 'Duplicate calendar stay',
+            });
+          seen.add(id);
+
+          if (group !== 'boundaryDepartures') return;
+          if (stay.checkOutDate !== calendar.start)
+            context.addIssue({
+              code: 'custom',
+              path: [group, index, 'checkOutDate'],
+              message: 'Departure must be at the calendar start boundary',
+            });
+          if (Date.parse(stay.checkInDate) >= end)
+            context.addIssue({
+              code: 'custom',
+              path: [group, index, 'checkInDate'],
+              message: 'Departure stay must begin before the calendar end',
+            });
+          if (stay.status === 'cancelled')
+            context.addIssue({
+              code: 'custom',
+              path: [group, index, 'status'],
+              message: 'Cancelled stays are not calendar departures',
+            });
+        });
+      }
+    }),
   dining: z
     .object({
       ...calendarRange,

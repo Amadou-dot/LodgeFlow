@@ -3087,6 +3087,17 @@ try {
     totalPrice: 500,
     status: 'confirmed',
   });
+  const turnover = await request({
+    origin: admin,
+    route: '/api/calendar/cabins?start=2040-06-05&end=2040-06-06',
+    identity: 'front_desk',
+    status: 200,
+  });
+  assert.deepEqual(
+    turnover.data.boundaryDepartures.map(stay => stay._id),
+    [String(adminCalendarBooking._id)]
+  );
+  assert.equal(turnover.data.reservations.length, 0);
   const calendarRoute = `/api/cabins/${adminCabinId}/availability?startDate=2040-06-01&endDate=2040-06-10`;
   const calendarBefore = JSON.stringify(
     await Booking.findById(adminCalendarBooking._id)

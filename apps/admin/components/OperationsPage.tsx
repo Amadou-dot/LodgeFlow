@@ -10,15 +10,19 @@ export function OperationsPage({
   title,
   description,
   action,
+  width = 'container',
   children,
 }: {
   title: string;
   description: string;
   action?: ReactNode;
+  width?: 'container' | 'full';
   children: ReactNode;
 }) {
   return (
-    <section className='container mx-auto min-w-0 pb-8'>
+    <section
+      className={`${width === 'full' ? 'w-full' : 'container'} mx-auto min-w-0 pb-8`}
+    >
       <header className='mb-6 flex flex-wrap items-start justify-between gap-x-3 gap-y-3 sm:items-center'>
         <div className='min-w-0 flex-[1_1_10rem]'>
           <h1 className='text-2xl font-bold tracking-tight sm:text-3xl'>

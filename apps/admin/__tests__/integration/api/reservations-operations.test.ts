@@ -195,7 +195,7 @@ it('includes boundary-crossing cabin stays and excludes checkout-day/cancelled o
     new Date('2030-06-30'),
     new Date('2030-07-03')
   );
-  await booking(f.cabin._id, new Date('2030-05-29'), day);
+  const departure = await booking(f.cabin._id, new Date('2030-05-29'), day);
   await booking(f.cabin._id, new Date('2030-07-01'), new Date('2030-07-03'));
   await booking(
     f.cabin._id,
@@ -212,6 +212,9 @@ it('includes boundary-crossing cabin stays and excludes checkout-day/cancelled o
   expect(result.reservations?.map(item => item._id)).toEqual([
     crossing.id,
     lastDay.id,
+  ]);
+  expect(result.boundaryDepartures.map(item => item._id)).toEqual([
+    departure.id,
   ]);
 });
 it('counts dining by seating time and experiences by UTC day, preserving uncapped listings', async () => {

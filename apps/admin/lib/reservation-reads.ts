@@ -140,7 +140,7 @@ export async function cabinCalendar({
   start: Date;
   end: Date;
 }) {
-  const [resources, reservations] = await Promise.all([
+  const [resources, stays] = await Promise.all([
     Cabin.find({})
       .select('name status')
       .sort({ name: 1 })
@@ -148,15 +148,23 @@ export async function cabinCalendar({
     Booking.find({
       status: { $ne: 'cancelled' },
       checkInDate: { $lt: end },
-      checkOutDate: { $gt: start },
+      checkOutDate: { $gte: start },
     })
       .select('cabin checkInDate checkOutDate status customer')
       .sort({ checkInDate: 1, _id: 1 })
       .lean<CalendarStaySource[]>(),
   ]);
+  const startTime = start.getTime();
   return {
     resources: resources.map(serializeCalendarResource),
-    reservations: reservations.map(serializeCalendarStay),
+    // Preserve the existing occupancy-overlap collection.
+    reservations: stays
+      .filter(stay => stay.checkOutDate.getTime() > startTime)
+      .map(serializeCalendarStay),
+    // These departures are events at the range boundary, not occupied nights.
+    boundaryDepartures: stays
+      .filter(stay => stay.checkOutDate.getTime() === startTime)
+      .map(serializeCalendarStay),
   };
 }
 export async function capacityCalendar({

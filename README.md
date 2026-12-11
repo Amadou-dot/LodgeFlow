@@ -23,7 +23,7 @@ The screenshots show the local apps with sample reservations and fictional guest
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [![Pine Valley Cabin photo gallery](docs/screenshots/guest-cabin-detail.webp)](docs/screenshots/guest-cabin-detail.webp)                               | [![Staff overview with guest activity, stay durations, and sales trends](docs/screenshots/staff-dashboard.webp)](docs/screenshots/staff-dashboard.webp) |
 | [![Guest dining page with daily menus](docs/screenshots/guest-dining.webp)](docs/screenshots/guest-dining.webp)                                        | [![Reservation inbox with cabin, dining, and experience bookings](docs/screenshots/staff-reservations.webp)](docs/screenshots/staff-reservations.webp)  |
-| [![Guided experiences with prices, availability, and booking links](docs/screenshots/guest-experiences.webp)](docs/screenshots/guest-experiences.webp) | [![Monthly cabin occupancy calendar showing upcoming stays](docs/screenshots/staff-calendar.webp)](docs/screenshots/staff-calendar.webp)                |
+| [![Guided experiences with prices, availability, and booking links](docs/screenshots/guest-experiences.webp)](docs/screenshots/guest-experiences.webp) | [![Weekly cabin timeline showing arrivals and departures](docs/screenshots/staff-calendar.webp)](docs/screenshots/staff-calendar.webp)                  |
 
 </details>
 

@@ -75,12 +75,21 @@ Except explicitly public or bearer-protected routes, APIs require a Clerk sessio
 | `PATCH /api/experience-bookings/:id`         | `bookings:manage`                                   | `{ expectedStatus, status }` only; stale state returns 409                                                                 |
 | `POST /api/dining-reservations/:id/payments` | `bookings:manage`, plus `refunds:issue` for refunds | Record a manual receipt or issue a Stripe refund                                                                           |
 | `POST /api/experience-bookings/:id/payments` | `bookings:manage`, plus `refunds:issue` for refunds | Same contract for an experience booking                                                                                    |
-| `GET /api/calendar/cabins`                   | `bookings:read`                                     | Listings and overlapping non-cancelled stays                                                                               |
+| `GET /api/calendar/cabins`                   | `bookings:read`                                     | Listings, overlapping stays and departures at the start of the window                                                      |
 | `GET /api/calendar/dining`                   | `bookings:read`                                     | Listings and seat counts per UTC date and seating time                                                                     |
 | `GET /api/calendar/experiences`              | `bookings:read`                                     | Listings and participant counts per UTC date; missing cap means uncapped                                                   |
 
 Calendars accept `start`/`end`, use a half-open UTC date window, and clamp it to 180 days.
-Their response includes the effective window. Inbox/audit pagination defaults to 25 and
+Their response includes the effective window. The cabin calendar excludes cancelled
+stays and returns two arrays with the same [stay fields](../apps/admin/lib/validations/reservation-calendar-json.ts).
+The `reservations` array retains strict overlap with the window. The required
+`boundaryDepartures` array contains stays checking out exactly at `start` and is
+empty when none match. Deploy the reader and producer together. The roster shows
+these departures alongside any arrivals without counting the checkout night.
+A later checkout on the same UTC day remains in `reservations` and also leaves
+that night unoccupied. [Calendar examples](refactoring/calendar-review.md)
+
+Inbox/audit pagination defaults to 25 and
 allows at most 100 rows. Inbox rows preserve product-native status and add a lifecycle
 for cross-product filtering. Catalog joins occur after the union is paginated.
 
