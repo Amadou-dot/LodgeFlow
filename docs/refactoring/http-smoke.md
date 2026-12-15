@@ -34,6 +34,17 @@ response exercises focus during a page change and the active page highlight
 when pagination wraps.
 [Browser regression](../../scripts/http-smoke/booking-keyboard.mjs)
 
+The same browser check opens Calendar in isolated `America/Los_Angeles`,
+`Asia/Tokyo` and `UTC` contexts with fixed clocks, including the reported
+`2030-06-11T04:00:00Z` mismatch, a year boundary and the Los Angeles daylight
+saving transition date. It checks that the picker's accessible Today label and
+visual marker agree with the selected UTC day, while keyboard edits, calendar
+selection and the page's Today action retain UTC query boundaries. It also checks
+Escape focus restoration, date-only fields and selection across phone and desktop
+widths. The picker carries UTC only at its UI boundary; the page still holds a
+`CalendarDate` and preserves the existing occupancy rules.
+[Calendar UTC regression](../../scripts/http-smoke/calendar-utc-today.mjs)
+
 ## Production cabin catalog regression
 
 The same CI job also runs:
