@@ -1,6 +1,13 @@
 import { Button } from '@heroui/button';
 import { DatePicker } from '@heroui/date-picker';
-import { CalendarDate, parseDate, today } from '@internationalized/date';
+import {
+  CalendarDate,
+  parseDate,
+  toCalendarDate,
+  today,
+  toZoned,
+  type ZonedDateTime,
+} from '@internationalized/date';
 import { useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
@@ -244,16 +251,19 @@ export function CalendarControls({
       <div className='flex flex-wrap items-end gap-2'>
         <div className='flex w-full items-center gap-1 @min-[34rem]:w-auto'>
           {arrow(-1)}
-          <DatePicker<CalendarDate>
+          <DatePicker<ZonedDateTime>
             label='Date (UTC)'
+            granularity='day'
+            hideTimeZone
             disableAnimation={desktop !== null && reduceMotion === true}
             variant='bordered'
-            value={desktop === null ? null : day}
+            // Carry UTC into the calendar's internal Today calculation.
+            value={desktop === null ? null : toZoned(day, 'UTC')}
             size='sm'
             minValue={earliest}
             maxValue={latest}
             onChange={value => {
-              if (value) selectDay(value);
+              if (value) selectDay(toCalendarDate(value));
             }}
             className='min-w-0 flex-1 @min-[34rem]:min-w-48'
             selectorButtonProps={{ 'aria-label': 'Jump to date' }}
