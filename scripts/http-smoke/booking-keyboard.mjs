@@ -238,6 +238,8 @@ export async function verifyBookingKeyboard({ origin, headers }) {
     console.log(
       `PASS Chromium ${browser.version()} booking actions and dialogs, reservation grid and phone pagination`
     );
+    const { verifyCalendarUtcToday } = await import('./calendar-utc-today.mjs');
+    await verifyCalendarUtcToday({ browser, origin, headers });
   } finally {
     await browser.close();
   }
