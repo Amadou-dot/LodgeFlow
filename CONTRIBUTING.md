@@ -4,12 +4,14 @@ The guest site and staff dashboard share a database and can run side by side. Ru
 
 ## Run the apps locally
 
-1. Install Node.js 22 and pnpm 11.17.0, the versions used in CI.
+1. Use Node.js 26.15.1 or a newer 26.x release and pnpm 11.17.0. With nvm, run `nvm install` from the repository root to match the CI version in [`.nvmrc`](.nvmrc).
 
    ```sh
    pnpm install --frozen-lockfile
    cp apps/customer/.env.example apps/customer/.env.local
    ```
+
+   When upgrading Node, keep the root and both apps' `engines.node` ranges aligned. Each app's range selects the Node major version for its Vercel builds and functions.
 
 2. Create `apps/admin/.env.local`. In both apps, set `MONGODB_URI` to the same development MongoDB replica set and set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` from the same Clerk development instance. Set `NEXT_PUBLIC_APP_URL=http://localhost:3001` in the guest app so local checkout returns there. [Guest configuration](apps/customer/.env.example)
 
@@ -31,6 +33,8 @@ For checkout, refunds, or email delivery, configure development provider credent
 | `pnpm ci:check`  | Formatting, syntax rules, read-only lint, and tests across the workspace         |
 | `pnpm test:http` | HTTP requests against both apps with disposable MongoDB and controlled providers |
 | `pnpm build`     | Both production application builds and the shared package type checks            |
+
+Run `pnpm test:http --booking-keyboard` to include the Chromium booking, reservation and calendar checks used in CI. Install the browser once with `pnpm exec playwright install --only-shell chromium`.
 
 Database integration tests start local MongoDB processes. Builds need a Clerk publishable key for prerendering. The CI workflow includes a throwaway public key and also checks the admin tests and scripts with TypeScript. [CI workflow](.github/workflows/ci.yml) · [HTTP harness](docs/refactoring/http-smoke.md)
 

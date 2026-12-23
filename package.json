@@ -2,6 +2,9 @@
   "name": "lodgeflow-monorepo",
   "private": true,
   "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": "^26.15.1"
+  },
   "scripts": {
     "dev:admin": "pnpm --filter @lodgeflow/admin dev",
     "dev:customer": "pnpm --filter @lodgeflow/customer dev --port 3001",

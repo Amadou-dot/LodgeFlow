@@ -1,6 +1,6 @@
 # Isolated HTTP smoke gate
 
-Run from the repository root with Node 22 and pnpm 11.17.0:
+Run from the repository root with Node 26 from [`.nvmrc`](../../.nvmrc) and pnpm 11.17.0.
 
 ```sh
 pnpm install --frozen-lockfile
