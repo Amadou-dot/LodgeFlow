@@ -38,7 +38,7 @@ and preserve each operations page's data, permissions and navigation.
 ## Theme, color and typography
 
 **Observed:** [globals.css](styles/globals.css) imports Tailwind and
-[tailwind.config.js](tailwind.config.js) registers `heroui()` without a custom color
+[tailwind.config.mjs](tailwind.config.mjs) registers `heroui()` without a custom color
 palette. [Root layout](app/layout.tsx) applies `bg-background`, `text-foreground`,
 `font-sans` and a default dark theme; light mode remains supported.
 [Fonts](config/fonts.ts) defines Inter for sans and Fira Code for mono; the root

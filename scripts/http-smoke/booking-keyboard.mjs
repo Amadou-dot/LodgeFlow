@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium, expect as playwrightExpect } from 'playwright/test';
+import { expectBrowserJson } from './assert-http.mjs';
 
 const expect = playwrightExpect.configure({ timeout: 30_000 });
 
@@ -69,11 +70,12 @@ async function checkPaymentDialog(page) {
 export async function verifyReservationKeyboard({ page, origin }) {
   const url = `${origin}/reservations?from=1970-01-01`;
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const firstRead = page.waitForResponse(
-    response => new URL(response.url()).pathname === '/api/reservations'
-  );
-  await page.goto(url);
-  const { data } = await (await firstRead).json();
+  const { data } = await expectBrowserJson({
+    page,
+    matches: response =>
+      new URL(response.url()).pathname === '/api/reservations',
+    action: () => page.goto(url),
+  });
   assert(data.rows.length >= 2, 'The inbox needs two reservation rows');
   const fromField = page.locator('[data-slot="input-field"]').filter({
     has: page.getByRole('spinbutton', { name: 'month, From' }),
@@ -192,13 +194,13 @@ export async function verifyBookingKeyboard({ origin, headers }) {
         headers: { ...route.request().headers(), ...headers },
       });
     });
-    const listResponse = page.waitForResponse(
-      response => new URL(response.url()).pathname === '/api/bookings'
-    );
-    await page.goto(`${origin}/bookings`);
     const {
       data: [first, second],
-    } = await (await listResponse).json();
+    } = await expectBrowserJson({
+      page,
+      matches: response => new URL(response.url()).pathname === '/api/bookings',
+      action: () => page.goto(`${origin}/bookings`),
+    });
     assert(first && second, 'The check needs two distinct bookings');
     assert.notEqual(first._id, second._id);
     const grid = page.getByRole('grid', { name: 'Bookings table' });

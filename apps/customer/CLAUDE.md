@@ -110,8 +110,9 @@ signed webhook validates the fields each event consumes before settlement.
 
 ### Workspace verification
 
-CI uses Node 22 and pnpm 11.17.0. From the repo root, `pnpm ci:check` runs
-formatting, read-only lint and tests; builds remain a separate `pnpm build` gate.
+CI uses Node 26 from the root `.nvmrc` and pnpm 11.17.0. From the repo root,
+`pnpm ci:check` runs formatting, read-only lint and tests. Run `pnpm build`
+and `pnpm test:http --booking-keyboard` separately.
 App-local `lint`/`ci:check` scripts use auto-fixing lint, so use
 `pnpm exec eslint .` for read-only app validation. Shared model/domain changes
 require database tests and both app suites/builds. See the root `AGENTS.md` and

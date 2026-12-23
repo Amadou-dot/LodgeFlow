@@ -296,8 +296,9 @@ framework from the supplied philosophy; do not invent imports for those examples
 ## Commands and validation
 
 Run workspace commands from the repo root. The [contributor guide](CONTRIBUTING.md)
-covers local setup for both apps and the pull request workflow. CI pins **Node 22 and pnpm 11.17.0**
-(`.github/workflows/ci.yml`). Use pnpm and the committed `pnpm-lock.yaml`; preserve
+covers local setup for both apps and the pull request workflow. CI reads the
+**Node 26** version from [`.nvmrc`](.nvmrc) and uses **pnpm 11.17.0**
+(`.github/workflows/ci.yml`). Use pnpm and the committed `pnpm-lock.yaml`. Preserve
 the `@internationalized/date` override in `pnpm-workspace.yaml`, which prevents
 incompatible duplicate date-picker types.
 
