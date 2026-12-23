@@ -2,7 +2,41 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { test } from 'node:test';
-import { expectJson, assertAuthenticationDenied } from './assert-http.mjs';
+import {
+  assertAuthenticationDenied,
+  expectBrowserJson,
+  expectJson,
+} from './assert-http.mjs';
+
+test('browser checks read JSON before a reload discards it and still await navigation', async () => {
+  let reloaded = false;
+  const response = {
+    status: () => 200,
+    json: async () => {
+      assert.equal(
+        reloaded,
+        false,
+        'Chromium discarded the response on reload'
+      );
+      return { success: true };
+    },
+  };
+  const body = await expectBrowserJson({
+    page: {
+      async waitForResponse(matches) {
+        assert(matches(response));
+        return response;
+      },
+    },
+    matches: candidate => candidate === response,
+    action: async () => {
+      await new Promise(resolve => setImmediate(resolve));
+      reloaded = true;
+    },
+  });
+  assert.equal(reloaded, true);
+  assert.deepEqual(body, { success: true });
+});
 
 test('HTTP gate rejects status, redirect, non-JSON, malformed JSON, and timeout failures', async () => {
   const server = createServer((request, response) => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { expect as playwrightExpect } from 'playwright/test';
+import { expectBrowserJson } from './assert-http.mjs';
 
 const expect = playwrightExpect.configure({ timeout: 30_000 });
 const cases = [
@@ -52,8 +53,10 @@ const dateLabel = day =>
 async function expectWindow({ page, origin, day, action }) {
   const start = midnight(day);
   const end = midnight(addDays(day, 7));
-  const [response] = await Promise.all([
-    page.waitForResponse(response => {
+  const body = await expectBrowserJson({
+    page,
+    action,
+    matches: response => {
       const url = new URL(response.url());
       return (
         url.origin === origin &&
@@ -61,11 +64,8 @@ async function expectWindow({ page, origin, day, action }) {
         url.searchParams.get('start') === start &&
         url.searchParams.get('end') === end
       );
-    }),
-    action(),
-  ]);
-  assert.equal(response.status(), 200);
-  const body = await response.json();
+    },
+  });
   assert.equal(body.success, true);
   assert.equal(body.data.start, start);
   assert.equal(body.data.end, end);
