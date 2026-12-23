@@ -10,7 +10,7 @@ import {
 } from '@internationalized/date';
 import { useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { OperationsSelect } from '@/components/OperationsPage';
 import { listingTypes } from '@/components/ReservationFilters';
 import type { RosterRow } from '@/lib/calendar-model';
@@ -176,6 +176,8 @@ export function CalendarControls({
     selectDay,
   } = controls;
   const reduceMotion = useReducedMotion();
+  // Keep Today in UTC and the value stable so HeroUI preserves partial edits.
+  const pickerValue = useMemo(() => toZoned(day, 'UTC'), [day]);
   const availableFilters = filters(kind);
   const step = timeline ? range : 'day';
   const atStart =
@@ -257,8 +259,7 @@ export function CalendarControls({
             hideTimeZone
             disableAnimation={desktop !== null && reduceMotion === true}
             variant='bordered'
-            // Carry UTC into the calendar's internal Today calculation.
-            value={desktop === null ? null : toZoned(day, 'UTC')}
+            value={desktop === null ? null : pickerValue}
             size='sm'
             minValue={earliest}
             maxValue={latest}
