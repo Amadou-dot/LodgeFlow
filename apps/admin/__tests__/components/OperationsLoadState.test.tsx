@@ -642,8 +642,8 @@ test('equal date bounds stay editable and clearing recovers the valid open-ended
   );
 });
 
-function renderCalendar() {
-  jest.useFakeTimers({ now: new Date('2040-01-01T01:00:00.000Z') });
+function renderCalendar(now = new Date('2040-01-01T01:00:00.000Z')) {
+  jest.useFakeTimers({ now });
   render(<CalendarPage />);
 }
 
@@ -746,6 +746,45 @@ test.each([
     ).not.toBeInTheDocument();
   }
 );
+
+test('calendar preserves a partial date edit when the pending week loads', async () => {
+  const pending = Promise.withResolvers<ReturnType<typeof ok>>();
+  const january = {
+    ...cabinWeek,
+    start: '2040-01-31T00:00:00.000Z',
+    end: '2040-02-07T00:00:00.000Z',
+    reservations: [],
+  };
+  const february = {
+    start: '2040-02-15T00:00:00.000Z',
+    end: '2040-02-22T00:00:00.000Z',
+  };
+  fetchMock
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce(ok({ ...january, ...february }));
+  renderCalendar(new Date(january.start));
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+  // February has no 31st, so the month stays uncommitted until the day is valid.
+  const month = screen.getByRole('spinbutton', { name: 'month, Date (UTC)' });
+  await user.type(month, '2');
+  expect(month).toHaveTextContent('02');
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  await act(async () => pending.resolve(ok(january)));
+  expect(screen.getByText('Creek cabin')).toBeVisible();
+
+  await user.type(
+    screen.getByRole('spinbutton', { name: 'day, Date (UTC)' }),
+    '15'
+  );
+  expect(fetchMock.mock.lastCall?.[0]).toBe(
+    `/api/calendar/cabins?${new URLSearchParams(february)}`
+  );
+  expect(
+    screen.getByRole('heading', { name: /February 15, 2040/ })
+  ).toBeVisible();
+});
 
 test('calendar preserves checkout-day availability in the UTC window', async () => {
   fetchMock.mockResolvedValueOnce(ok(cabinWeek));
