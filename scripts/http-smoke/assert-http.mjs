@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
 
+export async function expectBrowserJson({ page, matches, action }) {
+  // Chromium can discard the body on a reload while the action is still pending.
+  const readBody = page.waitForResponse(matches).then(response => {
+    assert.equal(response.status(), 200);
+    return response.json();
+  });
+  const [body] = await Promise.all([readBody, action()]);
+  return body;
+}
+
 export async function expectJson({
   url,
   status,
